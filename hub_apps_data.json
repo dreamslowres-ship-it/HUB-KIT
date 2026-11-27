@@ -33,6 +33,21 @@
       "storageKeys": [],
       "indexedDBs": [],
       "cachePrefix": "02app_"
-    }
+    },
+    {
+      "id": "qrGeneratorApp",
+      "name": "Generador QR",
+      "description": "Crea códigos QR profesionales gratis de texto, Wi-Fi o imágenes con Python + JS.",
+      "folder": "Hub/qr_generator",
+      "entry": "index.html",
+      "icon": "assets/icono1.png",
+      "category": "Herramientas",
+      "version": "1.0",
+      "badge": "PYTHON",
+      "storagePrefix": "apphub_qr_",
+      "storageKeys": [],
+      "indexedDBs": [],
+      "cachePrefix": "qr_"
+     }
   ]
 }
