@@ -3,283 +3,481 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101319">
-<title>App Hub Studio</title>
+<meta name="theme-color" content="#121214">
+<meta name="apple-mobile-web-app-title" content="Box20">
+<title>Box20</title>
 <link rel="manifest" href="./Worker/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./Worker/pwa-icon-192.png">
 <link rel="apple-touch-icon" href="./Worker/pwa-icon-192.png">
 <style>
 :root{
-  --bg:#090b0f;
-  --bg-elev:#101319;
-  --bg-elev-2:#161b24;
-  --bg-elev-3:#1e2430;
-  --line:#262d3b;
-  --line-soft:#1b202b;
-  --text:#eef0f5;
-  --text-dim:#98a2b3;
-  --text-faint:#5f697a;
+  --bg:#0d0d0f;
+  --bg-elev:#151518;
+  --bg-elev-2:#1c1c20;
+  --bg-elev-3:#242429;
+  --line:#2b2b31;
+  --line-soft:#202025;
+  --line-hi:#3d3d45;
+  --text:#efefef;
+  --text-dim:#9e9ea7;
+  --text-faint:#686872;
   --fire:#ff7a2e;
-  --fire-glow:rgba(255,122,46,.16);
-  --gold:#f0c24b;
+  --fire-glow:rgba(255,122,46,.14);
+  --gold:#eab308;
   --ok:#3dd68c;
   --danger:#ff5c5c;
-  --radius:10px;
+  --r:6px;
+  --r-sm:5px;
   --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
+
 *{box-sizing:border-box;}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;}
-button,input,select{font-family:inherit;}
+html,body{
+  margin:0;padding:0;
+  background:var(--bg);color:var(--text);
+  font-family:var(--sans);min-height:100vh;
+}
+button,input{font-family:inherit;color:inherit;}
 
-#hub{max-width:1080px;margin:0 auto;padding:16px 16px 48px;}
+#hub{max-width:1080px;margin:0 auto;padding:14px 14px 52px;}
 
-/* Header */
+/* ===== Header ===== */
 header.top{
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  background:var(--bg-elev);border:1px solid var(--line);border-radius:var(--radius);
-  padding:12px 16px;margin-bottom:16px;
+  background:var(--bg-elev);border:1px solid var(--line);border-radius:var(--r);
+  padding:11px 14px;margin-bottom:14px;
 }
-.brand{display:flex;align-items:center;gap:12px;}
-.brand img{width:38px;height:38px;border-radius:8px;}
+.brand{display:flex;align-items:center;gap:11px;min-width:0;}
+.brand img{width:36px;height:36px;border-radius:var(--r);border:1px solid var(--line);flex-shrink:0;}
 .brand h1{margin:0;font-size:17px;font-weight:800;letter-spacing:.01em;}
-.brand p{margin:2px 0 0;font-size:12px;color:var(--text-faint);}
+.brand h1 .accent-20{color:var(--fire);}
+.brand p{margin:2px 0 0;font-size:11.5px;color:var(--text-faint);}
 
-.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.top-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
 .ver-badge{
   font-family:var(--mono);font-size:11px;color:var(--text-dim);
   background:var(--bg-elev-2);border:1px solid var(--line);
-  padding:5px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;
+  padding:5px 8px;border-radius:var(--r-sm);display:inline-flex;align-items:center;gap:6px;
 }
-.ver-badge .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);}
+.ver-badge .dot{width:6px;height:6px;border-radius:2px;background:var(--ok);}
 
 .btn{
   background:var(--bg-elev-3);border:1px solid var(--line);color:var(--text);
-  padding:8px 12px;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;
-  display:inline-flex;align-items:center;gap:6px;text-decoration:none;
+  padding:7px 11px;border-radius:var(--r-sm);font-size:12px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap;
+  transition:border-color .15s, background .15s, transform .1s;
 }
-.btn:hover{border-color:var(--text-dim);}
-.btn.primary{background:var(--fire);border-color:var(--fire);color:#1f0d00;font-weight:700;}
-.btn.gold{background:var(--gold);border-color:var(--gold);color:#201700;font-weight:700;}
-.btn.sm{padding:6px 10px;font-size:11.5px;}
+.btn:hover:not(:disabled){border-color:var(--line-hi);background:#2c2c32;}
+.btn:active:not(:disabled){transform:scale(.97);}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn.primary{background:var(--fire);border-color:var(--fire);color:#1a0a00;font-weight:700;}
+.btn.primary:hover:not(:disabled){filter:brightness(1.07);background:var(--fire);}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1d1500;font-weight:700;}
+.btn.danger{background:transparent;border-color:rgba(255,92,92,.55);color:var(--danger);}
+.btn.danger:hover:not(:disabled){background:rgba(255,92,92,.12);border-color:var(--danger);}
+.btn.sm{padding:5px 9px;font-size:11.5px;}
 
-/* Controls bar */
+.running-btn{
+  border-color:rgba(61,214,140,.45);color:var(--ok);background:rgba(61,214,140,.08);
+  display:none;
+}
+.running-btn.visible{display:inline-flex;}
+
+/* ===== Controles y Secciones ===== */
 .toolbar{
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
-  margin-bottom:14px;
+  margin-bottom:10px;
 }
-.search-wrap{flex:1;min-width:210px;position:relative;}
+.search-wrap{flex:1;min-width:200px;}
 .search-wrap input{
   width:100%;background:var(--bg-elev);border:1px solid var(--line);color:var(--text);
-  border-radius:8px;padding:9px 12px;font-size:13px;outline:none;
+  border-radius:var(--r-sm);padding:8px 11px;font-size:12.5px;outline:none;
+  transition:border-color .15s;
 }
 .search-wrap input:focus{border-color:var(--fire);}
 
 .chips{display:flex;gap:6px;flex-wrap:wrap;}
 .chip{
   background:var(--bg-elev);border:1px solid var(--line);color:var(--text-dim);
-  padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-weight:600;
+  padding:6px 11px;border-radius:var(--r-sm);font-size:12px;cursor:pointer;font-weight:600;
+  transition:border-color .15s, color .15s, background .15s, transform .1s;
 }
+.chip:hover{border-color:var(--line-hi);color:var(--text);}
+.chip:active{transform:scale(.97);}
 .chip.active{border-color:var(--fire);color:var(--fire);background:var(--fire-glow);}
 
-/* Grid */
+.sub-bar{
+  display:none;align-items:center;gap:6px;flex-wrap:wrap;
+  margin-bottom:12px;padding-top:2px;
+}
+.sub-bar.visible{display:flex;}
+.sub-chip{
+  background:var(--bg-elev-2);border:1px solid var(--line-soft);color:var(--text-dim);
+  padding:4px 9px;border-radius:4px;font-size:11.5px;cursor:pointer;font-weight:600;
+  transition:border-color .15s, color .15s, background .15s;
+}
+.sub-chip:hover{color:var(--text);border-color:var(--line-hi);}
+.sub-chip.active{border-color:var(--text-dim);color:var(--text);background:var(--bg-elev-3);}
+
+/* ===== Grid de Tarjetas ===== */
 .apps-grid{
   display:grid;
-  grid-template-columns:repeat(auto-fill, minmax(250px, 1fr));
-  gap:12px;
+  grid-template-columns:repeat(auto-fill, minmax(195px, 1fr));
+  gap:10px;
 }
+
 .app-card{
-  background:var(--bg-elev);border:1px solid var(--line);border-radius:var(--radius);
-  padding:14px;display:flex;flex-direction:column;gap:12px;
-  transition:transform .14s ease, border-color .14s ease;
+  background:var(--bg-elev);border:1px solid var(--line);border-radius:var(--r);
+  padding:11px;display:flex;flex-direction:column;gap:9px;min-width:0;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease;
+  animation:cardIn .24s ease backwards;
+  animation-delay:calc(min(var(--i, 0), 12) * 22ms);
 }
-.app-card:hover{border-color:var(--fire);transform:translateY(-2px);}
-.app-head{display:flex;align-items:center;gap:12px;}
+.app-card:hover{
+  border-color:var(--fire);background:var(--bg-elev-2);
+  transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.35);
+}
+.app-card:active{transform:scale(.98);}
+.app-card.is-open{border-color:rgba(61,214,140,.55);}
+
+@keyframes cardIn{
+  from{opacity:0;transform:translateY(8px) scale(.98);}
+  to{opacity:1;transform:none;}
+}
+
+.app-head{display:flex;align-items:center;gap:10px;min-width:0;}
 .app-icon{
-  width:54px;height:54px;border-radius:12px;object-fit:cover;
+  width:42px;height:42px;border-radius:5px;object-fit:cover;
   background:var(--bg-elev-2);border:1px solid var(--line-soft);flex-shrink:0;
 }
 .app-meta{min-width:0;flex:1;}
-.app-title{font-size:15px;font-weight:700;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.app-title{
+  font-size:13.5px;font-weight:700;margin:0;line-height:1.25;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
 .app-sub{
-  font-family:var(--mono);font-size:11px;color:var(--text-faint);margin-top:3px;
-  display:flex;align-items:center;gap:6px;
+  font-family:var(--mono);font-size:10px;color:var(--text-faint);margin-top:3px;
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
 }
 .tag-mini{
-  font-size:10px;font-weight:700;color:var(--gold);background:rgba(240,194,75,.12);
-  border:1px solid rgba(240,194,75,.35);padding:1px 6px;border-radius:4px;
+  font-size:9.5px;font-weight:700;color:var(--gold);background:rgba(234,179,8,.1);
+  border:1px solid rgba(234,179,8,.3);padding:1px 5px;border-radius:3px;
 }
-.app-desc{font-size:12.5px;color:var(--text-dim);margin:0;line-height:1.45;flex:1;}
-.app-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--line-soft);}
-.app-path{font-family:var(--mono);font-size:10.5px;color:var(--text-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.tag-live{
+  font-size:9.5px;font-weight:700;color:var(--ok);background:rgba(61,214,140,.1);
+  border:1px solid rgba(61,214,140,.35);padding:1px 5px;border-radius:3px;
+}
+.app-desc{
+  font-size:12px;color:var(--text-dim);margin:0;line-height:1.4;flex:1;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.app-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding-top:7px;border-top:1px solid var(--line-soft);
+}
+.app-path{
+  font-family:var(--mono);font-size:10px;color:var(--text-faint);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.app-go{
+  font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--text-dim);
+  transition:color .15s, transform .15s;flex-shrink:0;
+}
+.app-card:hover .app-go{color:var(--fire);transform:translateX(2px);}
+
+/* Móvil vertical: exactamente 2 casillas de ancho */
+@media (max-width: 600px) and (orientation: portrait), (max-width: 520px){
+  #hub{padding:10px 10px 46px;}
+  .apps-grid{grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px;}
+  .app-card{padding:9px;gap:7px;}
+  .app-icon{width:36px;height:36px;}
+  .app-title{font-size:12.5px;}
+  .app-desc{font-size:11px;line-height:1.35;}
+  .app-foot{padding-top:5px;}
+}
 
 .empty{
-  border:1px dashed var(--line);border-radius:var(--radius);padding:28px;text-align:center;
+  border:1px dashed var(--line);border-radius:var(--r);padding:26px;text-align:center;
   color:var(--text-faint);font-size:13px;grid-column:1/-1;
 }
 
-/* Config / Data control modal */
+/* ===== Modales y Controles Personalizados ===== */
 .modal-backdrop{
-  position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);
-  display:none;align-items:center;justify-content:center;padding:16px;z-index:50;
+  position:fixed;inset:0;background:rgba(0,0,0,.76);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;padding:14px;z-index:50;
 }
 .modal-backdrop.open{display:flex;}
 .modal{
-  background:var(--bg-elev);border:1px solid var(--line);border-radius:var(--radius);
-  width:100%;max-width:460px;overflow:hidden;
+  background:var(--bg-elev);border:1px solid var(--line-hi);border-radius:var(--r);
+  width:100%;max-width:520px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 18px 46px rgba(0,0,0,.6);
+  animation:modalPop .18s ease;
+}
+@keyframes modalPop{
+  from{opacity:0;transform:scale(.96) translateY(6px);}
+  to{opacity:1;transform:none;}
 }
 .modal-head{
-  display:flex;align-items:center;justify-content:space-between;padding:12px 16px;
-  background:var(--bg-elev-2);border-bottom:1px solid var(--line-soft);font-weight:700;
+  display:flex;align-items:center;justify-content:space-between;padding:11px 14px;
+  background:var(--bg-elev-2);border-bottom:1px solid var(--line-soft);font-weight:700;font-size:13.5px;
 }
-.modal-body{padding:16px;display:flex;flex-direction:column;gap:12px;font-size:13px;}
+.modal-body{padding:14px;display:flex;flex-direction:column;gap:10px;font-size:12.5px;overflow-y:auto;}
+
+.setting-box{
+  display:flex;flex-direction:column;gap:8px;padding:10px 11px;
+  background:var(--bg-elev-2);border:1px solid var(--line-soft);border-radius:var(--r-sm);
+}
+.setting-label{font-size:12px;color:var(--text-dim);font-weight:600;}
+
+.seg-group{
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;
+  background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:3px;
+}
+.seg-opt{
+  background:transparent;border:1px solid transparent;color:var(--text-dim);
+  padding:6px 8px;border-radius:4px;font-size:12px;font-weight:600;cursor:pointer;
+  transition:background .15s, color .15s, border-color .15s;text-align:center;
+}
+.seg-opt:hover{color:var(--text);}
+.seg-opt.active{
+  background:var(--bg-elev-3);border-color:var(--line-hi);color:var(--text);
+}
+
+.cselect{position:relative;}
+.cselect-btn{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);
+  padding:8px 10px;font-size:12.5px;font-weight:600;color:var(--text);cursor:pointer;
+  transition:border-color .15s, background .15s;text-align:left;
+}
+.cselect-btn:hover,.cselect.open .cselect-btn{border-color:var(--fire);}
+.cselect-arrow{font-size:11px;color:var(--text-dim);transition:transform .16s;}
+.cselect.open .cselect-arrow{transform:rotate(180deg);color:var(--fire);}
+
+.cselect-menu{
+  display:none;flex-direction:column;gap:3px;margin-top:5px;padding:4px;
+  background:var(--bg);border:1px solid var(--line-hi);border-radius:var(--r-sm);
+  max-height:190px;overflow-y:auto;
+}
+.cselect.open .cselect-menu{display:flex;animation:dockSlide .14s ease;}
+.cselect-opt{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:transparent;border:1px solid transparent;border-radius:4px;
+  padding:7px 9px;font-size:12px;color:var(--text-dim);cursor:pointer;text-align:left;
+  transition:background .12s, color .12s;
+}
+.cselect-opt:hover{background:var(--bg-elev-2);color:var(--text);}
+.cselect-opt.active{
+  background:var(--fire-glow);border-color:rgba(255,122,46,.35);color:var(--fire);font-weight:600;
+}
+.cselect-check{font-family:var(--mono);font-size:11px;}
+
 .kv{
-  display:flex;justify-content:space-between;gap:8px;padding:8px 10px;
-  background:var(--bg-elev-2);border:1px solid var(--line-soft);border-radius:6px;
-  font-family:var(--mono);font-size:11.5px;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;
+  background:var(--bg-elev-2);border:1px solid var(--line-soft);border-radius:var(--r-sm);
+  font-size:12px;
 }
 .kv span:first-child{color:var(--text-dim);}
 
-.modal.wide{max-width:600px;max-height:88vh;display:flex;flex-direction:column;}
-.modal.wide .modal-body{overflow-y:auto;}
+.adv-toggle{
+  display:flex;align-items:center;justify-content:space-between;width:100%;
+  background:var(--bg-elev-2);border:1px solid var(--line);border-radius:var(--r-sm);
+  padding:8px 10px;font-size:12px;font-weight:700;color:var(--text-dim);cursor:pointer;
+  margin-top:2px;transition:border-color .15s, color .15s;
+}
+.adv-toggle:hover{border-color:var(--line-hi);color:var(--text);}
+.adv-panel{display:none;flex-direction:column;gap:8px;padding-top:4px;}
+.adv-panel.open{display:flex;animation:cardIn .18s ease;}
+
 .sec-label{
   font-family:var(--mono);font-size:10.5px;font-weight:700;text-transform:uppercase;
-  letter-spacing:.06em;color:var(--text-dim);margin-top:6px;padding-top:10px;border-top:1px solid var(--line-soft);
+  letter-spacing:.05em;color:var(--text-dim);margin-top:4px;padding-top:9px;border-top:1px solid var(--line-soft);
   display:flex;justify-content:space-between;align-items:center;
 }
-.data-list{display:flex;flex-direction:column;gap:6px;}
+.data-list{display:flex;flex-direction:column;gap:5px;}
 .data-row{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  background:var(--bg-elev-2);border:1px solid var(--line-soft);border-radius:6px;padding:8px 10px;
+  background:var(--bg-elev-2);border:1px solid var(--line-soft);border-radius:var(--r-sm);padding:7px 9px;
 }
 .data-row-info{min-width:0;flex:1;}
-.data-row-title{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.data-row-sub{font-family:var(--mono);font-size:10.5px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.btn.danger{background:transparent;border-color:var(--danger);color:var(--danger);}
-.btn.danger:hover{background:rgba(255,92,92,.12);}
+.data-row-title{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.data-row-sub{font-family:var(--mono);font-size:10px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 
-/* In-app viewer with stealth collapsible Home bar */
+/* ===== Visor Multi-Pestañas con Tirador Discreto ===== */
 .viewer{
   position:fixed;inset:0;background:var(--bg);z-index:60;display:none;
 }
-.viewer.open{display:block;}
-.viewer iframe{width:100%;height:100%;border:none;background:#fff;display:block;}
+.viewer.open{display:block;animation:viewerIn .18s ease;}
+@keyframes viewerIn{from{opacity:0;}to{opacity:1;}}
+
+.viewer-frames{width:100%;height:100%;position:relative;}
+.viewer-frame{
+  position:absolute;inset:0;width:100%;height:100%;border:none;background:#fff;display:none;
+}
+.viewer-frame.active{display:block;}
 
 .viewer-dock{
   position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:70;
   display:flex;flex-direction:column;align-items:center;pointer-events:none;
 }
-.viewer-pill{
+.viewer-handle{
   pointer-events:auto;
-  background:rgba(16,19,25,.68);backdrop-filter:blur(8px);
-  border:1px solid rgba(255,255,255,.14);border-top:none;
-  color:var(--text-dim);font-family:var(--mono);font-size:10.5px;font-weight:700;
-  padding:3px 14px 4px;border-radius:0 0 10px 10px;cursor:pointer;
-  opacity:.42;transition:opacity .2s ease, background .2s ease;
-  display:flex;align-items:center;gap:5px;
+  background:transparent;border:none;padding:4px 18px 10px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  opacity:.32;transition:opacity .2s;
 }
-.viewer-pill:hover, .viewer-pill:focus-visible{opacity:1;background:rgba(16,19,25,.95);color:var(--text);}
-.viewer-dock.expanded .viewer-pill{display:none;}
+.viewer-handle:hover,.viewer-handle:focus-visible{opacity:.9;}
+.viewer-handle-bar{
+  width:36px;height:4px;border-radius:2px;
+  background:rgba(235,235,240,.72);
+  box-shadow:0 1px 4px rgba(0,0,0,.65);
+}
+.viewer-dock.expanded .viewer-handle{display:none;}
 
 .viewer-bar{
-  pointer-events:auto;
-  display:none;align-items:center;gap:8px;
-  margin-top:6px;padding:6px 10px;
-  background:rgba(16,19,25,.94);backdrop-filter:blur(10px);
-  border:1px solid var(--line);border-radius:999px;
-  box-shadow:0 8px 28px rgba(0,0,0,.55);
-  max-width:94vw;
+  pointer-events:auto;display:none;align-items:center;gap:6px;
+  margin-top:6px;padding:6px 8px;
+  background:rgba(21,21,24,.95);backdrop-filter:blur(10px);
+  border:1px solid var(--line-hi);border-radius:var(--r);
+  box-shadow:0 10px 30px rgba(0,0,0,.65);
+  max-width:95vw;
 }
-.viewer-dock.expanded .viewer-bar{display:flex;}
-.viewer-title{font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px;}
-.viewer-bar .btn{border-radius:999px;padding:5px 10px;font-size:11.5px;}
+.viewer-dock.expanded .viewer-bar{display:flex;animation:dockSlide .16s ease;}
+@keyframes dockSlide{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+
+.viewer-tabs{
+  display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:54vw;
+}
+.viewer-tabs::-webkit-scrollbar{display:none;}
+.v-tab{
+  display:inline-flex;align-items:center;gap:5px;
+  background:var(--bg-elev-2);border:1px solid var(--line);border-radius:4px;
+  padding:4px 7px;font-size:11.5px;color:var(--text-dim);cursor:pointer;white-space:nowrap;
+  transition:border-color .12s, color .12s, background .12s;
+}
+.v-tab:hover{color:var(--text);border-color:var(--line-hi);}
+.v-tab.active{background:var(--bg-elev-3);border-color:var(--fire);color:var(--text);font-weight:600;}
+.v-tab-name{max-width:110px;overflow:hidden;text-overflow:ellipsis;}
+.v-tab-close{
+  background:transparent;border:none;color:var(--text-faint);cursor:pointer;
+  padding:0 2px;font-size:12px;line-height:1;border-radius:2px;
+}
+.v-tab-close:hover{color:var(--danger);background:rgba(255,92,92,.14);}
 
 .toast{
-  position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--bg-elev-3);
-  border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:8px;
-  font-size:12px;z-index:80;opacity:0;pointer-events:none;transition:opacity .2s ease;
+  position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--bg-elev-3);
+  border:1px solid var(--line-hi);color:var(--text);padding:8px 13px;border-radius:var(--r-sm);
+  font-size:12px;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;
 }
-.toast.show{opacity:1;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
 </style>
 </head>
 <body>
 <div id="hub">
   <header class="top">
     <div class="brand">
-      <img src="./Worker/pwa-icon-192.png" alt="Hub">
+      <img src="./Worker/pwa-icon-192.png" alt="Box20">
       <div>
-        <h1 id="hubTitle">Mi App Hub</h1>
+        <h1 id="hubTitle">Box<span class="accent-20">20</span></h1>
         <p id="hubSubtitle">Cargando configuración…</p>
       </div>
     </div>
     <div class="top-actions">
-      <span class="ver-badge" id="verBadge"><span class="dot"></span><span id="verText">v—</span></span>
+      <button class="btn sm running-btn" id="runningTabsBtn" type="button">Abiertas (0)</button>
+      <span class="ver-badge"><span class="dot"></span><span id="verText">v—</span></span>
       <button class="btn gold sm" id="installPwaBtn" type="button" style="display:none;">Instalar PWA</button>
-      <button class="btn sm" id="openSettingsBtn" type="button">Control y Datos</button>
+      <button class="btn sm" id="openSettingsBtn" type="button">Ajustes</button>
     </div>
   </header>
 
   <div class="toolbar">
     <div class="search-wrap">
-      <input type="search" id="searchInput" placeholder="Buscar aplicación por nombre o descripción…">
+      <input type="search" id="searchInput" placeholder="Buscar aplicación…">
     </div>
-    <div class="chips" id="categoryChips"></div>
+    <div class="chips" id="sectionChips"></div>
   </div>
+
+  <div class="sub-bar" id="subChips"></div>
 
   <main class="apps-grid" id="appsGrid">
     <div class="empty">Cargando aplicaciones desde <code>hub_apps_data.json</code>…</div>
   </main>
 </div>
 
-<!-- Modal Control y Datos -->
+<!-- Modal Ajustes -->
 <div class="modal-backdrop" id="settingsModal">
-  <div class="modal wide">
+  <div class="modal">
     <div class="modal-head">
-      <span>Control de Versión, Datos y Workers</span>
+      <span>Ajustes</span>
       <button class="btn sm" id="closeSettingsBtn" type="button">Cerrar</button>
     </div>
     <div class="modal-body">
-      <div class="kv"><span>Versión del Hub</span><b id="infoVersion">—</b></div>
-      <div class="kv"><span>Build / Caché</span><b id="infoCache">—</b></div>
-      <div class="kv"><span>Apps registradas</span><b id="infoCount">0</b></div>
-      <div class="kv">
-        <span>Modo de apertura</span>
-        <select id="launchModeSelect" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:2px 6px;">
-          <option value="internal">Dentro del Hub (visor sigiloso)</option>
-          <option value="tab">Nueva pestaña</option>
-        </select>
+      <div class="setting-box">
+        <span class="setting-label">Sección predeterminada al entrar</span>
+        <div class="cselect" id="secDropdown">
+          <button class="cselect-btn" id="secDropdownBtn" type="button">
+            <span id="secDropdownText">—</span>
+            <span class="cselect-arrow">▾</span>
+          </button>
+          <div class="cselect-menu" id="secDropdownMenu"></div>
+        </div>
       </div>
+
+      <div class="setting-box">
+        <span class="setting-label">Modo de apertura</span>
+        <div class="seg-group" id="launchSeg">
+          <button class="seg-opt" type="button" data-mode="internal">Pestañas del Hub</button>
+          <button class="seg-opt" type="button" data-mode="tab">Nueva pestaña</button>
+        </div>
+      </div>
+
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn primary" id="checkUpdatesBtn" type="button" style="flex:1;">Buscar nuevas apps</button>
-        <button class="btn" id="clearCacheBtn" type="button" style="flex:1;">Limpiar caché del Hub</button>
+        <button class="btn primary" id="clearCacheBtn" type="button" style="flex:1;">Limpiar caché del Hub</button>
+        <button class="btn" id="checkUpdatesBtn" type="button" style="flex:1;">Buscar nuevas apps</button>
       </div>
 
-      <div class="sec-label">
-        <span>Datos y Workers por App</span>
-        <button class="btn sm" id="refreshDataBtn" type="button">Actualizar</button>
-      </div>
-      <div class="data-list" id="perAppDataList"></div>
+      <button class="adv-toggle" id="advToggleBtn" type="button">
+        <span>Ajustes avanzados y datos</span>
+        <span id="advArrow">▸</span>
+      </button>
 
-      <div class="sec-label">
-        <span>Inspector manual (Storage / IndexedDB / Cachés / Workers)</span>
+      <div class="adv-panel" id="advPanel">
+        <div class="kv"><span>Versión de Box20</span><b id="infoVersion">—</b></div>
+        <div class="kv"><span>Build / Caché</span><b id="infoCache">—</b></div>
+        <div class="kv"><span>Apps registradas</span><b id="infoCount">0</b></div>
+
+        <div class="sec-label">
+          <span>Datos y Workers por App</span>
+          <button class="btn sm" id="refreshDataBtn" type="button">Actualizar</button>
+        </div>
+        <div class="data-list" id="perAppDataList"></div>
+
+        <div class="sec-label">
+          <span>Inspector técnico (Storage / IndexedDB / Cachés / Workers)</span>
+        </div>
+        <div class="data-list" id="rawStorageList"></div>
       </div>
-      <div class="data-list" id="rawStorageList"></div>
     </div>
   </div>
 </div>
 
-<!-- Visor interno con barra superior sigilosa -->
+<!-- Visor Multi-Pestañas -->
 <div class="viewer" id="appViewer">
   <div class="viewer-dock" id="viewerDock">
-    <button class="viewer-pill" id="viewerExpandBtn" type="button" title="Desplegar menú del Hub">▼ Hub</button>
+    <button class="viewer-handle" id="viewerHandle" type="button" title="Mostrar barra de pestañas" aria-label="Mostrar barra de Box20">
+      <span class="viewer-handle-bar"></span>
+    </button>
     <div class="viewer-bar">
-      <button class="btn primary sm" id="viewerBackBtn" type="button">← Home</button>
-      <span class="viewer-title" id="viewerTitle">App</span>
-      <a class="btn sm" id="viewerExternalBtn" target="_blank" rel="noopener">↗</a>
-      <button class="btn sm" id="viewerCollapseBtn" type="button" title="Plegar">▲</button>
+      <button class="btn primary sm" id="viewerHomeBtn" type="button">← Box20</button>
+      <div class="viewer-tabs" id="viewerTabsStrip"></div>
+      <button class="btn sm" id="viewerReloadBtn" type="button" title="Recargar pestaña actual">↻</button>
+      <a class="btn sm" id="viewerExternalBtn" target="_blank" rel="noopener" title="Abrir fuera">↗</a>
+      <button class="btn sm" id="viewerCollapseBtn" type="button" title="Ocultar barra">▲</button>
     </div>
   </div>
-  <iframe id="viewerFrame" title="App"></iframe>
+  <div class="viewer-frames" id="viewerFrames"></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -287,25 +485,62 @@ header.top{
 <script>
 const $ = (id) => document.getElementById(id);
 const PREF_KEY = 'apphub_prefs_v1';
+const SEC_ALL = '__ALL__';
+const SUB_ALL = '__ALL__';
+
+let rawConfig = {};
 let hubVersion = null;
 let appsData = [];
-let activeCategory = 'Todas';
+let activeSection = '';
+let activeSubsection = SUB_ALL;
 let deferredPrompt = null;
+
+let openTabs = [];
+let activeTabId = null;
+
+function esc(s){
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function cleanBadge(b){
+  if (!b) return '';
+  const t = String(b).trim();
+  return (!t || t.toLowerCase() === 'null' || t.toLowerCase() === 'undefined') ? '' : t;
+}
+
+function setBrandTitle(rawTitle){
+  const title = (rawTitle && rawTitle.trim() && rawTitle.trim() !== 'Mi App Hub') ? rawTitle.trim() : 'Box20';
+  document.title = title;
+  const h1 = $('hubTitle');
+  if (/20$/.test(title)) {
+    h1.innerHTML = `${esc(title.slice(0, -2))}<span class="accent-20">${esc(title.slice(-2))}</span>`;
+  } else {
+    h1.textContent = title;
+  }
+}
 
 function showToast(msg){
   const t = $('toast');
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => t.classList.remove('show'), 2600);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 2500);
 }
 
-function getLaunchMode(){
-  try { return JSON.parse(localStorage.getItem(PREF_KEY) || '{}').launchMode || 'internal'; }
-  catch(e){ return 'internal'; }
+function getPrefs(){
+  try {
+    const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+    return {
+      launchMode: p.launchMode || 'internal',
+      defaultSection: p.defaultSection || '__AUTO__'
+    };
+  } catch {
+    return { launchMode: 'internal', defaultSection: '__AUTO__' };
+  }
 }
-function setLaunchMode(mode){
-  try { localStorage.setItem(PREF_KEY, JSON.stringify({ launchMode: mode })); } catch(e){}
+function savePrefs(patch){
+  const next = { ...getPrefs(), ...patch };
+  try { localStorage.setItem(PREF_KEY, JSON.stringify(next)); } catch {}
 }
 
 /* ---------- PWA Service Worker ---------- */
@@ -319,13 +554,11 @@ async function registerPWA(){
       nw.addEventListener('statechange', () => {
         if (nw.state === 'installed' && navigator.serviceWorker.controller) {
           nw.postMessage({ type: 'SKIP_WAITING' });
-          showToast('Nueva versión del Hub lista.');
+          showToast('Nueva versión de Box20 lista.');
         }
       });
     });
-  } catch (err) {
-    console.warn('SW no registrado:', err);
-  }
+  } catch (err) { console.warn('SW no registrado:', err); }
 }
 
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -341,7 +574,26 @@ $('installPwaBtn').addEventListener('click', async () => {
   $('installPwaBtn').style.display = 'none';
 });
 
-/* ---------- Load Version & Apps JSON ---------- */
+/* ---------- Helpers de Secciones desde JSON ---------- */
+function getAppSection(app){ return (app.section || app.category || 'General').trim(); }
+function getAppSubsection(app){ return (app.subsection || '').trim(); }
+function getSectionsList(){ return [...new Set(appsData.map(getAppSection))]; }
+function getSubsectionsFor(sec){
+  if (!sec || sec === SEC_ALL) return [];
+  return [...new Set(appsData.filter(a => getAppSection(a) === sec).map(getAppSubsection).filter(Boolean))];
+}
+
+function resolveDefaultSection(){
+  const sections = getSectionsList();
+  if (!sections.length) return SEC_ALL;
+  const pref = getPrefs().defaultSection;
+  if (pref === SEC_ALL) return SEC_ALL;
+  if (pref !== '__AUTO__' && sections.includes(pref)) return pref;
+  if (rawConfig.defaultSection && sections.includes(rawConfig.defaultSection)) return rawConfig.defaultSection;
+  return sections[0];
+}
+
+/* ---------- Load Data ---------- */
 async function loadHubData(manual = false){
   try {
     const bust = Date.now();
@@ -350,56 +602,140 @@ async function loadHubData(manual = false){
       hubVersion = await verRes.json();
       const prevVer = localStorage.getItem('apphub_last_ver');
       const curVer = `${hubVersion.version}-${hubVersion.build}`;
-      if (prevVer && prevVer !== curVer) {
-        showToast(`Hub actualizado a v${hubVersion.version} (build ${hubVersion.build})`);
-      }
+      if (prevVer && prevVer !== curVer) showToast(`Box20 actualizado a v${hubVersion.version} (build ${hubVersion.build})`);
       localStorage.setItem('apphub_last_ver', curVer);
     }
 
     const vTag = hubVersion ? `${hubVersion.version}.${hubVersion.build}` : bust;
     const dataRes = await fetch(`./hub_apps_data.json?v=${encodeURIComponent(vTag)}&t=${bust}`, { cache: 'no-store' });
     if (!dataRes.ok) throw new Error('No se pudo leer hub_apps_data.json');
-    const cfg = await dataRes.json();
+    rawConfig = await dataRes.json();
 
-    $('hubTitle').textContent = cfg.hubTitle || 'Mi App Hub';
-    $('hubSubtitle').textContent = cfg.hubSubtitle || 'Aplicaciones HTML';
-    appsData = Array.isArray(cfg.apps) ? cfg.apps : [];
+    setBrandTitle(rawConfig.hubTitle);
+    $('hubSubtitle').textContent = rawConfig.hubSubtitle || 'Aplicaciones HTML';
+    appsData = Array.isArray(rawConfig.apps) ? rawConfig.apps : [];
+
+    if (!manual || !activeSection) {
+      activeSection = resolveDefaultSection();
+      activeSubsection = SUB_ALL;
+    } else if (activeSection !== SEC_ALL && !getSectionsList().includes(activeSection)) {
+      activeSection = resolveDefaultSection();
+      activeSubsection = SUB_ALL;
+    }
 
     updateMetaUI();
-    renderCategories();
+    renderSectionChips();
+    renderSubChips();
     renderApps();
-    if (manual) showToast(`Sincronizado: ${appsData.length} apps cargadas.`);
+    if (manual) showToast(`Sincronizado: ${appsData.length} apps.`);
   } catch (err) {
     console.error(err);
-    $('appsGrid').innerHTML = `<div class="empty">Error cargando configuración: ${err.message}.<br>Asegurate de abrir el Hub desde un servidor HTTP/HTTPS (ej. localhost).</div>`;
+    $('appsGrid').innerHTML = `<div class="empty">Error cargando configuración: ${esc(err.message)}.</div>`;
   }
 }
 
+/* ---------- Custom Dropdown & Segmented Controls ---------- */
+function renderSectionDropdown(){
+  const prefs = getPrefs();
+  const sections = getSectionsList();
+  const defaultName = rawConfig.defaultSection || sections[0] || 'Primera';
+
+  const options = [
+    { value: '__AUTO__', label: `Automática (${defaultName})` },
+    ...sections.map(s => ({ value: s, label: s })),
+    { value: SEC_ALL, label: 'Todas las secciones' }
+  ];
+
+  const valid = options.some(o => o.value === prefs.defaultSection) ? prefs.defaultSection : '__AUTO__';
+  const currentOpt = options.find(o => o.value === valid) || options[0];
+  $('secDropdownText').textContent = currentOpt.label;
+
+  const menu = $('secDropdownMenu');
+  menu.innerHTML = '';
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isSel = opt.value === valid;
+    btn.className = 'cselect-opt' + (isSel ? ' active' : '');
+    btn.innerHTML = `<span>${esc(opt.label)}</span><span class="cselect-check">${isSel ? '✓' : ''}</span>`;
+    btn.onclick = () => {
+      savePrefs({ defaultSection: opt.value });
+      $('secDropdown').classList.remove('open');
+      renderSectionDropdown();
+      showToast('Sección predeterminada guardada.');
+    };
+    menu.appendChild(btn);
+  });
+}
+
+function renderLaunchSegmented(){
+  const mode = getPrefs().launchMode;
+  [...$('launchSeg').querySelectorAll('.seg-opt')].forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+}
+
 function updateMetaUI(){
-  const vStr = hubVersion ? `v${hubVersion.version} · b${hubVersion.build}` : 'v1.0';
-  $('verText').textContent = vStr;
+  $('verText').textContent = hubVersion ? `v${hubVersion.version} · b${hubVersion.build}` : 'v1.0';
   $('infoVersion').textContent = hubVersion ? `${hubVersion.version} (${hubVersion.notes || ''})` : '—';
   $('infoCache').textContent = hubVersion ? (hubVersion.cacheName || `build ${hubVersion.build}`) : '—';
   $('infoCount').textContent = String(appsData.length);
-  $('launchModeSelect').value = getLaunchMode();
+  renderLaunchSegmented();
+  renderSectionDropdown();
 }
 
-function renderCategories(){
-  const cats = ['Todas', ...new Set(appsData.map(a => a.category || 'General'))];
-  const wrap = $('categoryChips');
+function renderSectionChips(){
+  const sections = getSectionsList();
+  const wrap = $('sectionChips');
   wrap.innerHTML = '';
-  cats.forEach(cat => {
+
+  const addChip = (id, label) => {
     const btn = document.createElement('button');
-    btn.className = 'chip' + (cat === activeCategory ? ' active' : '');
+    btn.className = 'chip' + (id === activeSection ? ' active' : '');
     btn.type = 'button';
-    btn.textContent = cat;
+    btn.textContent = label;
     btn.onclick = () => {
-      activeCategory = cat;
-      renderCategories();
+      activeSection = id;
+      activeSubsection = SUB_ALL;
+      renderSectionChips();
+      renderSubChips();
       renderApps();
     };
     wrap.appendChild(btn);
-  });
+  };
+
+  sections.forEach(s => addChip(s, s));
+  addChip(SEC_ALL, 'Todas');
+}
+
+function renderSubChips(){
+  const subs = getSubsectionsFor(activeSection);
+  const bar = $('subChips');
+  if (!subs.length) {
+    bar.classList.remove('visible');
+    bar.innerHTML = '';
+    return;
+  }
+  if (activeSubsection !== SUB_ALL && !subs.includes(activeSubsection)) {
+    activeSubsection = SUB_ALL;
+  }
+  bar.classList.add('visible');
+  bar.innerHTML = '';
+
+  const addSub = (id, label) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sub-chip' + (id === activeSubsection ? ' active' : '');
+    btn.textContent = label;
+    btn.onclick = () => {
+      activeSubsection = id;
+      renderSubChips();
+      renderApps();
+    };
+    bar.appendChild(btn);
+  };
+  addSub(SUB_ALL, 'Todo');
+  subs.forEach(s => addSub(s, s));
 }
 
 function buildAppUrl(app){
@@ -412,56 +748,141 @@ function renderApps(){
   const q = $('searchInput').value.trim().toLowerCase();
   const grid = $('appsGrid');
   const filtered = appsData.filter(app => {
-    const matchCat = activeCategory === 'Todas' || (app.category || 'General') === activeCategory;
-    const matchQ = !q || (app.name||'').toLowerCase().includes(q) || (app.description||'').toLowerCase().includes(q);
-    return matchCat && matchQ;
+    const sec = getAppSection(app);
+    const sub = getAppSubsection(app);
+    const matchSec = activeSection === SEC_ALL || sec === activeSection;
+    const matchSub = activeSubsection === SUB_ALL || sub === activeSubsection;
+    const matchQ = !q || (app.name || '').toLowerCase().includes(q) || (app.description || '').toLowerCase().includes(q);
+    return matchSec && matchSub && matchQ;
   });
 
   if (!filtered.length){
-    grid.innerHTML = '<div class="empty">No se encontraron aplicaciones con ese filtro.</div>';
+    grid.innerHTML = '<div class="empty">No hay aplicaciones aquí con ese filtro.</div>';
     return;
   }
 
   grid.innerHTML = '';
-  filtered.forEach(app => {
+  filtered.forEach((app, idx) => {
     const url = buildAppUrl(app);
+    const badge = cleanBadge(app.badge);
+    const sub = getAppSubsection(app);
+    const isOpen = openTabs.some(t => t.id === app.id);
+
     const card = document.createElement('article');
-    card.className = 'app-card';
+    card.className = 'app-card' + (isOpen ? ' is-open' : '');
+    card.style.setProperty('--i', idx);
     card.innerHTML = `
       <div class="app-head">
-        <img class="app-icon" src="./${app.icon || 'assets/icono1.png'}" alt="">
+        <img class="app-icon" src="./${esc(app.icon || 'assets/icono1.png')}" alt="">
         <div class="app-meta">
-          <h2 class="app-title">${app.name || app.id}</h2>
+          <h2 class="app-title">${esc(app.name || app.id)}</h2>
           <div class="app-sub">
-            <span>${app.category || 'General'}</span>
-            ${app.badge ? `<span class="tag-mini">${app.badge}</span>` : ''}
+            <span>${esc(sub || getAppSection(app))}</span>
+            ${badge ? `<span class="tag-mini">${esc(badge)}</span>` : ''}
+            ${isOpen ? `<span class="tag-live">ABIERTA</span>` : ''}
           </div>
         </div>
       </div>
-      <p class="app-desc">${app.description || 'Sin descripción.'}</p>
+      <p class="app-desc">${esc(app.description || 'Sin descripción.')}</p>
       <div class="app-foot">
-        <span class="app-path">${app.folder || ''}</span>
-        <button class="btn primary sm" type="button">Abrir</button>
+        <span class="app-path">${esc(app.folder || '')}</span>
+        <span class="app-go">${isOpen ? 'Volver →' : 'Abrir →'}</span>
       </div>
     `;
-    card.querySelector('button').onclick = () => launchApp(app, url);
+    card.onclick = () => launchApp(app, url);
     grid.appendChild(card);
   });
 }
 
+/* ---------- Multi-Tab App Viewer ---------- */
 function launchApp(app, url){
-  if (getLaunchMode() === 'tab') {
+  if (getPrefs().launchMode === 'tab') {
     window.open(url, '_blank', 'noopener');
     return;
   }
-  $('viewerTitle').textContent = app.name || app.id;
-  $('viewerExternalBtn').href = url;
+
+  let tab = openTabs.find(t => t.id === app.id);
+  if (!tab) {
+    const frameEl = document.createElement('iframe');
+    frameEl.className = 'viewer-frame';
+    frameEl.title = app.name || app.id;
+    frameEl.src = url;
+    $('viewerFrames').appendChild(frameEl);
+    tab = { id: app.id, app, url, frameEl };
+    openTabs.push(tab);
+  }
+
+  activateTab(tab.id);
   $('viewerDock').classList.remove('expanded');
-  $('viewerFrame').src = url;
   $('appViewer').classList.add('open');
+  updateRunningUI();
 }
 
-/* ---------- Per-App Data & Worker Control ---------- */
+function activateTab(tabId){
+  activeTabId = tabId;
+  let current = null;
+  openTabs.forEach(t => {
+    const isAct = t.id === tabId;
+    t.frameEl.classList.toggle('active', isAct);
+    if (isAct) current = t;
+  });
+  if (current) $('viewerExternalBtn').href = current.url;
+  renderViewerTabs();
+}
+
+function closeTab(tabId){
+  const idx = openTabs.findIndex(t => t.id === tabId);
+  if (idx === -1) return;
+  const [removed] = openTabs.splice(idx, 1);
+  removed.frameEl.remove();
+
+  if (!openTabs.length) {
+    activeTabId = null;
+    $('appViewer').classList.remove('open');
+    $('viewerDock').classList.remove('expanded');
+  } else if (activeTabId === tabId) {
+    const next = openTabs[Math.min(idx, openTabs.length - 1)];
+    activateTab(next.id);
+  } else {
+    renderViewerTabs();
+  }
+  updateRunningUI();
+}
+
+function renderViewerTabs(){
+  const strip = $('viewerTabsStrip');
+  strip.innerHTML = '';
+  openTabs.forEach(t => {
+    const item = document.createElement('div');
+    item.className = 'v-tab' + (t.id === activeTabId ? ' active' : '');
+    item.innerHTML = `
+      <span class="v-tab-name">${esc(t.app.name || t.id)}</span>
+      <button class="v-tab-close" type="button" title="Cerrar pestaña">×</button>
+    `;
+    item.addEventListener('click', (e) => {
+      if (e.target.closest('.v-tab-close')) {
+        e.stopPropagation();
+        closeTab(t.id);
+      } else {
+        activateTab(t.id);
+      }
+    });
+    strip.appendChild(item);
+  });
+}
+
+function updateRunningUI(){
+  const btn = $('runningTabsBtn');
+  if (openTabs.length) {
+    btn.textContent = `Abiertas (${openTabs.length})`;
+    btn.classList.add('visible');
+  } else {
+    btn.classList.remove('visible');
+  }
+  renderApps();
+}
+
+/* ---------- Per-App Data & Worker Control (Avanzado) ---------- */
 function getMatchingLocalKeys(app){
   const keys = [];
   const prefix = (app.storagePrefix || '').toLowerCase();
@@ -471,17 +892,12 @@ function getMatchingLocalKeys(app){
     const k = localStorage.key(i);
     if (!k || k === PREF_KEY || k === 'apphub_last_ver') continue;
     const kl = k.toLowerCase();
-    if (explicit.includes(k) || (prefix && kl.startsWith(prefix)) || (idLower && kl.includes(idLower))) {
-      keys.push(k);
-    }
+    if (explicit.includes(k) || (prefix && kl.startsWith(prefix)) || (idLower && kl.includes(idLower))) keys.push(k);
   }
   return keys;
 }
 
-function formatBytes(bytes){
-  if (bytes < 1024) return bytes + ' B';
-  return (bytes / 1024).toFixed(1) + ' KB';
-}
+function formatBytes(bytes){ return bytes < 1024 ? bytes + ' B' : (bytes / 1024).toFixed(1) + ' KB'; }
 
 async function getAppResources(app){
   const lsKeys = getMatchingLocalKeys(app);
@@ -513,7 +929,7 @@ async function getAppResources(app){
     try{
       const dbs = await indexedDB.databases();
       dbNames = dbs.map(d => d.name).filter(n => n && (explicitDbs.includes(n) || (idLower && n.toLowerCase().includes(idLower))));
-    }catch(e){}
+    }catch{}
   }
 
   return { lsKeys, lsBytes, swRegs, cacheNames, dbNames };
@@ -522,8 +938,8 @@ async function getAppResources(app){
 async function clearAppData(app){
   const res = await getAppResources(app);
   res.lsKeys.forEach(k => localStorage.removeItem(k));
-  for (const reg of res.swRegs){ await reg.unregister(); }
-  for (const c of res.cacheNames){ await caches.delete(c); }
+  for (const reg of res.swRegs) await reg.unregister();
+  for (const c of res.cacheNames) await caches.delete(c);
   for (const db of res.dbNames){
     await new Promise(resolve => {
       const req = indexedDB.deleteDatabase(db);
@@ -549,8 +965,8 @@ async function renderDataControl(){
     row.className = 'data-row';
     row.innerHTML = `
       <div class="data-row-info">
-        <div class="data-row-title">${app.name || app.id}</div>
-        <div class="data-row-sub">${summary}</div>
+        <div class="data-row-title">${esc(app.name || app.id)}</div>
+        <div class="data-row-sub">${esc(summary)}</div>
       </div>
       <button class="btn danger sm" type="button" ${totalItems === 0 ? 'disabled' : ''}>Borrar</button>
     `;
@@ -568,8 +984,8 @@ async function renderDataControl(){
     r.className = 'data-row';
     r.innerHTML = `
       <div class="data-row-info">
-        <div class="data-row-title">${title}</div>
-        <div class="data-row-sub">${sub}</div>
+        <div class="data-row-title">${esc(title)}</div>
+        <div class="data-row-sub">${esc(sub)}</div>
       </div>
       <button class="btn danger sm" type="button" ${disabled ? 'disabled' : ''}>Eliminar</button>
     `;
@@ -578,12 +994,13 @@ async function renderDataControl(){
   };
 
   if ('serviceWorker' in navigator){
+    const hubScope = new URL('./', location.href).href;
     const regs = await navigator.serviceWorker.getRegistrations();
     regs.forEach(reg => {
-      const isHub = reg.active && reg.active.scriptURL.endsWith('/sw.js') && new URL(reg.scope).pathname === '/';
+      const isHub = reg.scope === hubScope;
       addRawRow(
         `Worker: ${new URL(reg.scope).pathname}`,
-        isHub ? 'Service Worker principal del Hub' : (reg.active ? reg.active.scriptURL : 'Registrado'),
+        isHub ? 'Service Worker principal de Box20' : (reg.active ? reg.active.scriptURL : 'Registrado'),
         async () => { await reg.unregister(); showToast('Worker desregistrado.'); renderDataControl(); },
         isHub
       );
@@ -601,7 +1018,7 @@ async function renderDataControl(){
           renderDataControl();
         });
       });
-    }catch(e){}
+    }catch{}
   }
 
   if ('caches' in window){
@@ -633,14 +1050,51 @@ async function renderDataControl(){
 
 /* ---------- Events ---------- */
 $('searchInput').addEventListener('input', renderApps);
+
+$('runningTabsBtn').addEventListener('click', () => {
+  if (!openTabs.length) return;
+  if (!activeTabId) activateTab(openTabs[0].id);
+  $('appViewer').classList.add('open');
+  $('viewerDock').classList.add('expanded');
+});
+
 $('openSettingsBtn').addEventListener('click', () => {
+  updateMetaUI();
+  $('secDropdown').classList.remove('open');
   $('settingsModal').classList.add('open');
-  renderDataControl();
+});
+$('closeSettingsBtn').addEventListener('click', () => {
+  $('secDropdown').classList.remove('open');
+  $('settingsModal').classList.remove('open');
+});
+$('settingsModal').addEventListener('click', (e) => {
+  if (e.target === $('settingsModal')) {
+    $('secDropdown').classList.remove('open');
+    $('settingsModal').classList.remove('open');
+  } else if (!e.target.closest('#secDropdown')) {
+    $('secDropdown').classList.remove('open');
+  }
+});
+
+$('secDropdownBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  $('secDropdown').classList.toggle('open');
+});
+
+$('launchSeg').addEventListener('click', (e) => {
+  const btn = e.target.closest('.seg-opt');
+  if (!btn) return;
+  savePrefs({ launchMode: btn.dataset.mode });
+  renderLaunchSegmented();
+  showToast('Modo de apertura guardado.');
+});
+
+$('advToggleBtn').addEventListener('click', () => {
+  const open = $('advPanel').classList.toggle('open');
+  $('advArrow').textContent = open ? '▾' : '▸';
+  if (open) renderDataControl();
 });
 $('refreshDataBtn').addEventListener('click', renderDataControl);
-$('closeSettingsBtn').addEventListener('click', () => $('settingsModal').classList.remove('open'));
-$('settingsModal').addEventListener('click', (e) => { if (e.target === $('settingsModal')) $('settingsModal').classList.remove('open'); });
-$('launchModeSelect').addEventListener('change', (e) => { setLaunchMode(e.target.value); showToast('Modo de apertura guardado.'); });
 
 $('checkUpdatesBtn').addEventListener('click', async () => {
   await loadHubData(true);
@@ -662,12 +1116,17 @@ $('clearCacheBtn').addEventListener('click', async () => {
   setTimeout(() => location.reload(), 600);
 });
 
-$('viewerExpandBtn').addEventListener('click', () => $('viewerDock').classList.add('expanded'));
+// Viewer Dock & Tabs
+$('viewerHandle').addEventListener('click', () => $('viewerDock').classList.add('expanded'));
 $('viewerCollapseBtn').addEventListener('click', () => $('viewerDock').classList.remove('expanded'));
-$('viewerBackBtn').addEventListener('click', () => {
+$('viewerHomeBtn').addEventListener('click', () => {
   $('appViewer').classList.remove('open');
   $('viewerDock').classList.remove('expanded');
-  $('viewerFrame').src = 'about:blank';
+});
+$('viewerReloadBtn').addEventListener('click', () => {
+  const cur = openTabs.find(t => t.id === activeTabId);
+  if (!cur) return;
+  try { cur.frameEl.contentWindow.location.reload(); } catch { cur.frameEl.src = cur.url; }
 });
 
 registerPWA();
