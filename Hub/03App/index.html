@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <title>BitCalc</title>
+  <style>
+    :root {
+      --bg: #F7F5F0;
+      --bg-bar: #EFECE5;
+      --bg-active: #EFEBE2;
+      --surface: #FAF8F4;
+      --ink: #1F1E1B;
+      --muted: #7D786E;
+      --op: #969084;
+      --line: #E2DDD4;
+      --line-strong: #D0C9BC;
+      --accent: #1E6B52;
+      --accent-soft: rgba(30, 107, 82, 0.10);
+      --err: #B84A39;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font: 400 16px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button { cursor: pointer; }
+
+    /* ── Header limpio sin cajitas ── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+      background: var(--bg-bar);
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .sheet-btn {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      border: 0;
+      border-radius: 4px;
+      height: 38px;
+      padding: 0 8px;
+      font-weight: 600;
+      font-size: 16px;
+      text-align: left;
+    }
+
+    .sheet-btn span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sheet-btn .chev {
+      color: var(--muted);
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 4px;
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .icon-btn svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-btn:active, .sheet-btn:active { background: rgba(31, 30, 27, 0.07); color: var(--ink); }
+
+    /* ── Cuaderno ── */
+    #notebook {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 0 28px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .row {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      min-height: 48px;
+      transition: background 0.12s;
+    }
+
+    .row.active {
+      background: var(--bg-active);
+    }
+
+    .row-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .row .view {
+      font-size: 16px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 24px;
+      cursor: text;
+    }
+
+    .row .view.empty::before {
+      content: attr(data-ph);
+      color: #ABA59A;
+      font-size: 15px;
+    }
+
+    .row textarea {
+      display: none;
+      width: 100%;
+      background: transparent;
+      border: 0;
+      outline: 0;
+      resize: none;
+      overflow: hidden;
+      font-size: 16px;
+      line-height: 1.45;
+      color: var(--ink);
+      caret-color: var(--accent);
+      padding: 0;
+      margin: 0;
+    }
+
+    .row.editing .view { display: none; }
+    .row.editing textarea { display: block; }
+
+    .row-side {
+      flex-shrink: 0;
+      max-width: 42%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+    }
+
+    .res {
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 16px;
+      line-height: 1.45;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+      cursor: pointer;
+    }
+
+    .res.err {
+      color: var(--err);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: default;
+    }
+
+    /* Botones discretos para jugar con el valor */
+    .tweak {
+      display: none;
+      gap: 4px;
+    }
+    .row.active.can-tweak .tweak { display: flex; }
+    .tweak button {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      width: 30px;
+      height: 26px;
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1;
+    }
+    .tweak button:active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Tipografía funcional tranquila (sin arcoíris) */
+    .tok-num  { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .tok-var  { color: var(--ink); font-weight: 600; }
+    .tok-op   { color: var(--op); }
+    .tok-unit { color: var(--muted); font-size: 0.92em; }
+    .tok-kw   { color: var(--muted); font-weight: 500; }
+    .tok-note { color: var(--ink); font-weight: 600; }
+    .tok-com  { color: var(--muted); font-style: italic; }
+
+    /* ── Barra inferior sobre el teclado ── */
+    #dock {
+      background: var(--bg-bar);
+      border-top: 1px solid var(--line);
+      padding: 6px 10px calc(8px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .strip {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .strip::-webkit-scrollbar { display: none; }
+    .strip:empty { display: none; }
+
+    .strip button {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      height: 36px;
+      padding: 0 11px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .strip button:active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    #chips button {
+      background: rgba(31, 30, 27, 0.05);
+      border-color: transparent;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    #chips button:active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    #ops button { min-width: 38px; font-size: 16px; }
+    #ops button.u { color: var(--accent); font-size: 13px; font-weight: 600; }
+    #ops button.eq { background: var(--accent-soft); color: var(--accent); border-color: rgba(30, 107, 82, 0.25); font-weight: 600; }
+    #ops button.enter { margin-left: auto; color: var(--ink); font-size: 14px; padding: 0 12px; }
+
+    /* ── Modales sobrios ── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 19, 17, 0.42);
+      z-index: 50;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .overlay[hidden] { display: none; }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 85dvh;
+      background: var(--bg);
+      border-top: 1px solid var(--line);
+      border-radius: 8px 8px 0 0;
+      padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.14);
+    }
+
+    .modal h3 { font-size: 17px; font-weight: 600; }
+    .scroll { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+
+    .sheet-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 2px 4px;
+    }
+    .sheet-row .pick {
+      flex: 1;
+      text-align: left;
+      background: none;
+      border: 0;
+      padding: 10px 8px;
+      font-weight: 500;
+    }
+    .sheet-row.on { border-color: var(--accent); background: var(--accent-soft); }
+    .sheet-row.on .pick { color: var(--accent); font-weight: 600; }
+    .sheet-row .mini {
+      background: none;
+      border: 0;
+      padding: 8px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .unit-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .field-inp, .modal textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      padding: 10px 12px;
+      outline: 0;
+    }
+    .field-inp:focus, .modal textarea:focus { border-color: var(--accent); }
+
+    .actions { display: flex; gap: 8px; margin-top: 4px; }
+    .btn {
+      flex: 1;
+      height: 42px;
+      border-radius: 4px;
+      border: 0;
+      font-weight: 600;
+    }
+    .btn-ghost { background: var(--bg-bar); color: var(--ink); border: 1px solid var(--line-strong); }
+    .btn-ok { background: var(--accent); color: #fff; }
+    .btn-wa { background: #1E6B52; color: #fff; }
+    .btn-del { background: transparent; color: var(--err); border: 0; width: 34px; height: 34px; font-weight: 600; }
+
+    .ex-btn {
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .ex-btn:active { border-color: var(--accent); background: var(--accent-soft); }
+    .ex-btn strong { color: var(--accent); display: block; margin-bottom: 2px; }
+
+    #toast {
+      position: fixed;
+      bottom: 108px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: var(--bg);
+      padding: 7px 14px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 100;
+    }
+    #toast.on { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <button id="btn-sheets" class="sheet-btn">
+      <span id="sheet-name">Mi cuaderno</span>
+      <span class="chev">▼</span>
+    </button>
+    <button id="btn-units" class="icon-btn" title="Monedas y unidades" aria-label="Monedas y unidades">
+      <svg viewBox="0 0 24 24"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+    </button>
+    <button id="btn-share" class="icon-btn" title="Compartir" aria-label="Compartir">
+      <svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+    </button>
+    <button id="btn-help" class="icon-btn" title="Cómo usar" aria-label="Cómo usar">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.6-2.3 2.1-2.3 3.4M12 17.2h.01"/></svg>
+    </button>
+  </header>
+
+  <main id="notebook"></main>
+
+  <footer id="dock">
+    <div id="chips" class="strip"></div>
+    <div id="ops" class="strip"></div>
+  </footer>
+
+  <!-- Hojas -->
+  <div id="m-sheets" class="overlay" hidden>
+    <div class="modal">
+      <h3>Tus hojas</h3>
+      <div id="sheet-list" class="scroll"></div>
+      <div class="actions">
+        <button class="btn btn-ghost" data-close="m-sheets">Cerrar</button>
+        <button id="btn-new-sheet" class="btn btn-ok">Nueva hoja</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input simple -->
+  <div id="m-prompt" class="overlay" hidden>
+    <div class="modal">
+      <h3 id="prompt-title">Nombre</h3>
+      <input id="prompt-inp" class="field-inp" type="text">
+      <div class="actions">
+        <button class="btn btn-ghost" id="prompt-cancel">Cancelar</button>
+        <button class="btn btn-ok" id="prompt-ok">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unidades -->
+  <div id="m-units" class="overlay" hidden>
+    <div class="modal">
+      <h3>Monedas y unidades</h3>
+      <p style="font-size:13px; color:var(--muted);">
+        La tasa indica cuánto vale 1 unidad en tu moneda base (ej. 1 USD = 6.96). Deja vacío si no se convierte (ej. pza, kg).
+      </p>
+      <div id="unit-list" class="scroll"></div>
+      <button id="btn-add-unit" class="btn btn-ghost" style="flex:none;">＋ Añadir unidad</button>
+      <div class="actions">
+        <button class="btn btn-ok" data-close="m-units">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compartir -->
+  <div id="m-share" class="overlay" hidden>
+    <div class="modal">
+      <h3>Compartir resumen</h3>
+      <textarea id="share-text" rows="7"></textarea>
+      <div class="actions">
+        <button class="btn btn-ghost" data-close="m-share">Cerrar</button>
+        <button id="btn-copy" class="btn btn-ok">Copiar</button>
+        <button id="btn-wa" class="btn btn-wa">WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ayuda -->
+  <div id="m-help" class="overlay" hidden>
+    <div class="modal">
+      <h3>Cómo funciona</h3>
+      <div class="scroll">
+        <button class="ex-btn" data-ex="0">
+          <strong>1. Ponle nombre a tus valores</strong>
+          polera roja = 80 Bs<br>cantidad = 12<br>polera roja × cantidad
+        </button>
+        <button class="ex-btn" data-ex="1">
+          <strong>2. Porcentajes fáciles</strong>
+          costo = 250 Bs<br>venta = costo + 30%<br>ganancia = venta - costo
+        </button>
+        <button class="ex-btn" data-ex="2">
+          <strong>3. Mezcla o convierte monedas</strong>
+          100 USD en Bs<br>80 Bs + 10 USD
+        </button>
+        <button class="ex-btn" data-ex="3">
+          <strong>4. Escribe notas normales</strong>
+          Compras del lunes<br>pan = 10 Bs<br>queso = 25 Bs<br>pan + queso
+        </button>
+      </div>
+      <p style="font-size:12px; color:var(--muted);">Toca un ejemplo para abrirlo en una hoja nueva. Si tocas una línea con un número, verás los botones − y + para probar cambios rápido.</p>
+      <div class="actions">
+        <button class="btn btn-ok" data-close="m-help">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+/* =========================================================
+   MOTOR DE CÁLCULO
+   ========================================================= */
+const Engine = (() => {
+  const FN = {
+    min: Math.min,
+    max: Math.max,
+    abs: Math.abs,
+    raiz: Math.sqrt,
+    redondear: (x, n = 0) => Math.round(x * 10 ** n) / 10 ** n,
+    promedio: (...a) => a.reduce((s, x) => s + x, 0) / a.length
+  };
+  const RESERVED = new Set(['en', 'de', ...Object.keys(FN)]);
+
+  let UN = {};
+  function setUnits(list) {
+    UN = {};
+    (list || []).forEach(u => {
+      const k = (u.label || '').trim();
+      if (!k) return;
+      UN[k.toLowerCase()] = { label: k, rate: u.rate > 0 ? Number(u.rate) : null };
+    });
+    if (UN.usd && !UN['$']) UN['$'] = UN.usd;
+  }
+
+  function convert(val, fromLabel, toLabel) {
+    if (!fromLabel || !toLabel || fromLabel === toLabel) return val;
+    const f = UN[fromLabel.toLowerCase()];
+    const t = UN[toLabel.toLowerCase()];
+    if (!f || !t || !f.rate || !t.rate) {
+      throw Error(`no puedo pasar ${fromLabel} a ${toLabel}`);
+    }
+    return (val * f.rate) / t.rate;
+  }
+
+  function splitComment(s) {
+    const idx = s.indexOf('#');
+    return idx >= 0 ? [s.slice(0, idx), s.slice(idx)] : [s, ''];
+  }
+
+  function parseLine(raw) {
+    const [code] = splitComment(raw);
+    const eq = code.indexOf('=');
+    if (eq > 0) {
+      const left = code.slice(0, eq).trim().replace(/\s+/g, ' ');
+      const right = code.slice(eq + 1).trim();
+      if (/^[\p{L}_][\p{L}\p{N}_ ]*$/u.test(left) && !RESERVED.has(left.toLowerCase()) && !UN[left.toLowerCase()]) {
+        return { name: left, expr: right, raw };
+      }
+    }
+    return { expr: code.trim(), raw };
+  }
+
+  function insideFnArgs(tokens) {
+    let depth = 0;
+    for (let j = tokens.length - 1; j >= 0; j--) {
+      const tok = tokens[j];
+      if (tok.o === ')') depth++;
+      else if (tok.o === '(') {
+        if (depth === 0) {
+          const prev = tokens[j - 1];
+          return !!(prev && prev.w && FN[prev.w.toLowerCase()]);
+        }
+        depth--;
+      }
+    }
+    return false;
+  }
+
+  function tokenize(src, varNamesSorted) {
+    const tokens = [];
+    let i = 0;
+    const isWordChar = ch => ch && /[\p{L}\p{N}_]/u.test(ch);
+
+    while (i < src.length) {
+      if (/\s/.test(src[i])) { i++; continue; }
+
+      const nmComma = src.slice(i).match(/^\d+(?:[.,]\d+)?/);
+      if (nmComma && !(nmComma[0].includes(',') && insideFnArgs(tokens))) {
+        tokens.push({ n: parseFloat(nmComma[0].replace(',', '.')), raw: nmComma[0] });
+        i += nmComma[0].length;
+        continue;
+      }
+
+      const nmDot = src.slice(i).match(/^\d+(?:\.\d+)?/);
+      if (nmDot) {
+        tokens.push({ n: parseFloat(nmDot[0]), raw: nmDot[0] });
+        i += nmDot[0].length;
+        continue;
+      }
+
+      let matchedVar = null;
+      const restLow = src.slice(i).toLowerCase();
+      for (const vn of varNamesSorted) {
+        const vLow = vn.toLowerCase();
+        if (restLow.startsWith(vLow)) {
+          const prevOk = i === 0 || !isWordChar(src[i - 1]);
+          const nextOk = !isWordChar(src[i + vn.length]);
+          if (prevOk && nextOk) { matchedVar = vn; break; }
+        }
+      }
+      if (matchedVar) {
+        tokens.push({ v: matchedVar, raw: src.slice(i, i + matchedVar.length) });
+        i += matchedVar.length;
+        continue;
+      }
+
+      const wm = src.slice(i).match(/^[\p{L}_$][\p{L}\p{N}_$]*/u);
+      if (wm) {
+        tokens.push({ w: wm[0], raw: wm[0] });
+        i += wm[0].length;
+        continue;
+      }
+
+      tokens.push({ o: src[i], raw: src[i] });
+      i++;
+    }
+    return tokens;
+  }
+
+  function isPlainNote(tokens) {
+    if (!tokens.length) return true;
+    return tokens.every(t => t.w && !UN[t.w.toLowerCase()] && !FN[t.w.toLowerCase()]);
+  }
+
+  function evalTokens(t, get) {
+    let i = 0;
+    const nx = () => t[i++];
+    const isO = (...ops) => t[i] && ops.includes(t[i].o);
+    const isW = w => t[i] && t[i].w && t[i].w.toLowerCase() === w;
+    const val = x => (x.pct ? x.v / 100 : x.v);
+
+    function combineAdd(a, b, op) {
+      if (b.pct) {
+        return { v: op === '+' ? a.v * (1 + b.v / 100) : a.v * (1 - b.v / 100), u: a.u };
+      }
+      let bv = b.v;
+      let u = a.u || b.u;
+      if (a.u && b.u && a.u !== b.u) {
+        bv = convert(b.v, b.u, a.u);
+        u = a.u;
+      }
+      return { v: op === '+' ? a.v + bv : a.v - bv, u };
+    }
+
+    function ex() {
+      let a = tm();
+      if (a.pct) a = { v: a.v / 100, u: null };
+      while (isO('+', '-', '−')) {
+        const o = nx().o === '+' ? '+' : '-';
+        const b = tm();
+        a = combineAdd(a, b, o);
+      }
+      return a;
+    }
+
+    function tm() {
+      let a = pw();
+      for (;;) {
+        if (isO('*', '×', '/', '÷')) {
+          const o = nx().o;
+          const b = pw();
+          const av = val(a), bv = val(b);
+          if (o === '*' || o === '×') {
+            const u = a.u && b.u && a.u !== b.u
+              ? (convert(bv, b.u, a.u), a.u)
+              : (a.u || b.u);
+            a = { v: av * bv, u };
+          } else {
+            if (bv === 0) throw Error('división por 0');
+            if (a.u && b.u) {
+              const converted = convert(bv, b.u, a.u);
+              a = { v: av / converted, u: null };
+            } else {
+              a = { v: av / bv, u: a.u || null };
+            }
+          }
+        } else if (isW('de') && a.pct) {
+          i++;
+          const b = pw();
+          a = { v: (a.v / 100) * val(b), u: b.u };
+        } else {
+          return a;
+        }
+      }
+    }
+
+    function pw() {
+      const a = un();
+      if (isO('^')) {
+        i++;
+        const b = pw();
+        return { v: val(a) ** val(b), u: a.u };
+      }
+      return a;
+    }
+
+    function un() {
+      if (isO('-', '−')) { i++; const x = un(); return { v: -val(x), u: x.u }; }
+      if (isO('+')) { i++; return un(); }
+      return po();
+    }
+
+    function po() {
+      const a = at();
+      if (isO('%')) { i++; return { v: val(a), u: null, pct: true }; }
+      return a;
+    }
+
+    function at() {
+      const k = nx();
+      if (!k) throw Error('falta un número');
+      if (k.n !== undefined) {
+        let u = null;
+        if (t[i] && t[i].w && UN[t[i].w.toLowerCase()]) {
+          u = UN[t[i].w.toLowerCase()].label;
+          i++;
+        }
+        return { v: k.n, u };
+      }
+      if (k.o === '(') {
+        const r = ex();
+        if (!isO(')')) throw Error('falta )');
+        i++;
+        return r;
+      }
+      if (k.v) return get(k.v);
+      if (k.w) {
+        const low = k.w.toLowerCase();
+        const fn = FN[low];
+        if (isO('(')) {
+          if (!fn) throw Error(`no conozco "${k.w}"`);
+          i++;
+          const args = [];
+          let unit = null;
+          if (!isO(')')) {
+            do {
+              const r = ex();
+              args.push(r.v);
+              if (!unit && r.u) unit = r.u;
+            } while (isO(',') && i++);
+          }
+          if (!isO(')')) throw Error('falta )');
+          i++;
+          return { v: fn(...args), u: unit };
+        }
+        if (UN[low]) throw Error(`pon un número antes de ${k.w}`);
+        throw Error(`falta definir "${k.w}"`);
+      }
+      throw Error(`revisa "${k.o}"`);
+    }
+
+    let res = ex();
+    if (isW('en')) {
+      i++;
+      const k = nx();
+      const target = k && k.w && UN[k.w.toLowerCase()];
+      if (!target) throw Error('unidad desconocida');
+      if (res.u) res = { v: convert(res.v, res.u, target.label), u: target.label };
+      else res = { v: res.v, u: target.label };
+    }
+    if (i < t.length) throw Error(`sobra "${t[i].raw}"`);
+    return res;
+  }
+
+  function run(lines) {
+    const parsed = lines.map(parseLine);
+    const defs = {};
+    parsed.forEach(p => { if (p.name) defs[p.name.toLowerCase()] = p; });
+    const varNamesSorted = Object.values(defs).map(d => d.name).sort((a, b) => b.length - a.length);
+    const memo = {};
+
+    const get = name => {
+      const k = name.toLowerCase();
+      if (memo[k] === 1) throw Error(`referencia circular en "${name}"`);
+      if (memo[k]) return memo[k];
+      const d = defs[k];
+      if (!d) throw Error(`falta "${name}"`);
+      memo[k] = 1;
+      try {
+        if (!d.expr) throw Error('falta valor');
+        const tok = tokenize(d.expr, varNamesSorted);
+        const r = evalTokens(tok, get);
+        return (memo[k] = r);
+      } catch (e) {
+        delete memo[k];
+        throw e;
+      }
+    };
+
+    return parsed.map(p => {
+      if (!p.expr && !p.name) return { note: true };
+      const tok = tokenize(p.expr, varNamesSorted);
+      if (!p.name && isPlainNote(tok)) return { note: true };
+      try {
+        const r = p.name ? get(p.name) : evalTokens(tok, get);
+        const lit = p.expr.match(/^(-?\d+(?:[.,]\d+)?)\s*([\p{L}$]*)$/u);
+        const canTweak = !!(p.name && lit && (!lit[2] || UN[lit[2].toLowerCase()]));
+        return { name: p.name, v: r.v, u: r.u, canTweak };
+      } catch (e) {
+        return { name: p.name, err: e.message };
+      }
+    });
+  }
+
+  function highlight(raw, varNames) {
+    if (!raw) return '';
+    const [code, comment] = splitComment(raw);
+    const eq = code.indexOf('=');
+    let html = '';
+    let expr = code;
+
+    if (eq > 0) {
+      const left = code.slice(0, eq).trim().replace(/\s+/g, ' ');
+      if (/^[\p{L}_][\p{L}\p{N}_ ]*$/u.test(left) && !RESERVED.has(left.toLowerCase()) && !UN[left.toLowerCase()]) {
+        html += `<span class="tok-var">${esc(code.slice(0, eq))}</span><span class="tok-op">=</span>`;
+        expr = code.slice(eq + 1);
+      }
+    }
+
+    const sorted = [...varNames].sort((a, b) => b.length - a.length);
+    const tokens = tokenize(expr, sorted);
+    if (eq < 0 && isPlainNote(tokens)) {
+      return `<span class="tok-note">${esc(code)}</span>` +
+             (comment ? `<span class="tok-com">${esc(comment)}</span>` : '');
+    }
+
+    let pos = 0;
+    for (const t of tokens) {
+      const found = expr.indexOf(t.raw, pos);
+      if (found > pos) html += esc(expr.slice(pos, found));
+      pos = found + t.raw.length;
+
+      if (t.n !== undefined) html += `<span class="tok-num">${esc(t.raw)}</span>`;
+      else if (t.v) html += `<span class="tok-var">${esc(t.raw)}</span>`;
+      else if (t.w) {
+        const low = t.w.toLowerCase();
+        if (UN[low]) html += `<span class="tok-unit">${esc(t.raw)}</span>`;
+        else if (RESERVED.has(low)) html += `<span class="tok-kw">${esc(t.raw)}</span>`;
+        else html += `<span class="tok-var">${esc(t.raw)}</span>`;
+      } else {
+        html += `<span class="tok-op">${esc(t.raw)}</span>`;
+      }
+    }
+    if (pos < expr.length) html += esc(expr.slice(pos));
+    if (comment) html += `<span class="tok-com">${esc(comment)}</span>`;
+    return html;
+  }
+
+  const fmt = (v, u) => {
+    if (!isFinite(v)) return '—';
+    const s = new Intl.NumberFormat('es-BO', { maximumFractionDigits: 2 }).format(v);
+    return u ? `${s} ${u}` : s;
+  };
+
+  return { setUnits, run, highlight, fmt, parseLine };
+})();
+
+/* =========================================================
+   ESTADO Y UI
+   ========================================================= */
+const STORE_KEY = 'bitcalc.clean.v1';
+const EXAMPLES_DATA = [
+  { name: 'Cotización simple', lines: ['polera roja = 80 Bs', 'cantidad = 12', 'polera roja × cantidad', ''] },
+  { name: 'Ganancia', lines: ['costo = 250 Bs', 'venta = costo + 30%', 'ganancia = venta - costo', ''] },
+  { name: 'Monedas', lines: ['100 USD en Bs', '80 Bs + 10 USD', ''] },
+  { name: 'Lista de compras', lines: ['Compras del lunes', 'pan = 10 Bs', 'queso = 25 Bs', 'pan + queso', ''] }
+];
+
+const DEFAULT_DB = {
+  cur: 's1',
+  units: [
+    { label: 'Bs', rate: 1 },
+    { label: 'USD', rate: 6.96 },
+    { label: 'pza', rate: null }
+  ],
+  sheets: [{
+    id: 's1',
+    name: 'Mi cuaderno',
+    lines: [
+      'Pedido de poleras',
+      'polera = 80 Bs',
+      'cantidad = 12',
+      'total = polera × cantidad',
+      'con ganancia = total + 30%',
+      'total en USD',
+      ''
+    ]
+  }]
+};
+
+let db;
+try { db = JSON.parse(localStorage.getItem(STORE_KEY)); } catch {}
+if (!db || !db.sheets?.length) db = structuredClone(DEFAULT_DB);
+
+Engine.setUnits(db.units);
+
+let activeIdx = 0;
+let results = [];
+const curSheet = () => db.sheets.find(s => s.id === db.cur) || db.sheets[0];
+const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch {} };
+
+const toast = msg => {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.remove('on'), 1800);
+};
+
+function autoSize(ta) {
+  ta.style.height = '0px';
+  ta.style.height = Math.max(24, ta.scrollHeight) + 'px';
+}
+
+function definedVarNames() {
+  return [...new Set(
+    curSheet().lines.map(l => Engine.parseLine(l).name).filter(Boolean)
+  )];
+}
+
+function renderNotebook(focusIdx = null) {
+  const s = curSheet();
+  if (!s.lines.length) s.lines.push('');
+  $('#sheet-name').textContent = s.name;
+
+  const box = $('#notebook');
+  box.innerHTML = '';
+
+  s.lines.forEach((line, i) => {
+    const row = document.createElement('div');
+    row.className = 'row' + (i === activeIdx ? ' active' : '');
+    row.dataset.i = i;
+    row.innerHTML = `
+      <div class="row-main">
+        <div class="view" data-ph="${i === 0 ? 'Ej: polera = 80 Bs' : 'Escribe una nota o cálculo...'}"></div>
+        <textarea rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="next"></textarea>
+      </div>
+      <div class="row-side">
+        <div class="res"></div>
+        <div class="tweak">
+          <button type="button" data-step="-1">−</button>
+          <button type="button" data-step="1">+</button>
+        </div>
+      </div>`;
+
+    const view = row.querySelector('.view');
+    const ta = row.querySelector('textarea');
+    ta.value = line;
+
+    view.addEventListener('click', () => enterEdit(i));
+
+    ta.addEventListener('input', () => {
+      s.lines[i] = ta.value;
+      autoSize(ta);
+      save();
+      recalc();
+    });
+
+    ta.addEventListener('blur', () => {
+      row.classList.remove('editing');
+      refreshViews();
+    });
+
+    ta.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addOrNextLine(i);
+      } else if (e.key === 'Backspace' && ta.value === '' && s.lines.length > 1) {
+        e.preventDefault();
+        s.lines.splice(i, 1);
+        activeIdx = Math.max(0, i - 1);
+        save();
+        renderNotebook(activeIdx);
+      }
+    });
+
+    row.querySelector('.res').addEventListener('click', () => {
+      const r = results[i];
+      if (!r || r.err || r.v === undefined) return;
+      if (r.name) insertAtCursor(r.name);
+      else insertAtCursor(String(Number(r.v.toFixed(4))));
+    });
+
+    row.querySelectorAll('.tweak button').forEach(b => {
+      b.addEventListener('pointerdown', e => e.preventDefault());
+      b.addEventListener('click', () => tweakValue(i, Number(b.dataset.step)));
+    });
+
+    box.appendChild(row);
+  });
+
+  recalc();
+  refreshViews();
+
+  if (focusIdx !== null) enterEdit(focusIdx);
+}
+
+function enterEdit(i) {
+  activeIdx = i;
+  $$('#notebook .row').forEach((r, idx) => {
+    r.classList.toggle('active', idx === i);
+    r.classList.toggle('editing', idx === i);
+  });
+  const ta = $(`#notebook .row[data-i="${i}"] textarea`);
+  if (!ta) return;
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+  autoSize(ta);
+}
+
+function addOrNextLine(i) {
+  const s = curSheet();
+  s.lines.splice(i + 1, 0, '');
+  activeIdx = i + 1;
+  save();
+  renderNotebook(activeIdx);
+}
+
+function tweakValue(i, dir) {
+  const s = curSheet();
+  const parsed = Engine.parseLine(s.lines[i]);
+  if (!parsed.name) return;
+  const m = parsed.expr.match(/^(-?\d+(?:[.,]\d+)?)(.*)$/);
+  if (!m) return;
+  const cur = parseFloat(m[1].replace(',', '.'));
+  const step = Math.abs(cur) >= 100 ? 10 : Math.abs(cur) >= 20 ? 5 : 1;
+  const next = Math.round((cur + dir * step) * 100) / 100;
+  s.lines[i] = `${parsed.name} = ${next}${m[2]}`;
+  const ta = $(`#notebook .row[data-i="${i}"] textarea`);
+  if (ta) { ta.value = s.lines[i]; autoSize(ta); }
+  save();
+  recalc();
+  refreshViews();
+}
+
+function refreshViews() {
+  const s = curSheet();
+  const vars = definedVarNames();
+  $$('#notebook .row').forEach((row, i) => {
+    const view = row.querySelector('.view');
+    const txt = s.lines[i] || '';
+    view.classList.toggle('empty', !txt.trim());
+    view.innerHTML = Engine.highlight(txt, vars);
+  });
+}
+
+function recalc() {
+  const s = curSheet();
+  results = Engine.run(s.lines);
+  $$('#notebook .row').forEach((row, i) => {
+    const r = results[i] || {};
+    const resEl = row.querySelector('.res');
+    row.classList.toggle('can-tweak', !!r.canTweak);
+    if (r.note || (!r.err && r.v === undefined)) {
+      resEl.className = 'res';
+      resEl.textContent = '';
+    } else if (r.err) {
+      resEl.className = 'res err';
+      resEl.textContent = r.err;
+    } else {
+      resEl.className = 'res';
+      resEl.textContent = Engine.fmt(r.v, r.u);
+    }
+  });
+  renderDock();
+}
+
+function renderDock() {
+  const vars = definedVarNames();
+  const chips = $('#chips');
+  chips.innerHTML = '';
+  vars.forEach(v => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = v;
+    b.addEventListener('pointerdown', e => e.preventDefault());
+    b.addEventListener('click', () => insertAtCursor(v));
+    chips.appendChild(b);
+  });
+
+  const ops = $('#ops');
+  ops.innerHTML = '';
+  const items = [
+    ['=', ' = ', 'eq'],
+    ['+', ' + '],
+    ['−', ' - '],
+    ['×', ' × '],
+    ['÷', ' / '],
+    ['%', '%'],
+    ['(', '('],
+    [')', ')'],
+    ...db.units.map(u => [u.label, ' ' + u.label, 'u']),
+    ['en', ' en ']
+  ];
+  items.forEach(([label, val, cls]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    if (cls) b.className = cls;
+    b.textContent = label;
+    b.addEventListener('pointerdown', e => e.preventDefault());
+    b.addEventListener('click', () => insertAtCursor(val));
+    ops.appendChild(b);
+  });
+
+  const enterBtn = document.createElement('button');
+  enterBtn.type = 'button';
+  enterBtn.className = 'enter';
+  enterBtn.textContent = '↵ Línea';
+  enterBtn.addEventListener('pointerdown', e => e.preventDefault());
+  enterBtn.addEventListener('click', () => addOrNextLine(activeIdx));
+  ops.appendChild(enterBtn);
+}
+
+function insertAtCursor(text) {
+  const row = $(`#notebook .row[data-i="${activeIdx}"]`);
+  if (!row) return;
+  if (!row.classList.contains('editing')) enterEdit(activeIdx);
+  const ta = row.querySelector('textarea');
+  const start = ta.selectionStart ?? ta.value.length;
+  const end = ta.selectionEnd ?? ta.value.length;
+  ta.setRangeText(text, start, end, 'end');
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/* ── Modales ── */
+function askName(title, def = '') {
+  return new Promise(resolve => {
+    $('#prompt-title').textContent = title;
+    const inp = $('#prompt-inp');
+    inp.value = def;
+    $('#m-prompt').hidden = false;
+    setTimeout(() => { inp.focus(); inp.select(); }, 40);
+
+    const done = val => {
+      $('#m-prompt').hidden = true;
+      $('#prompt-ok').onclick = null;
+      $('#prompt-cancel').onclick = null;
+      resolve(val);
+    };
+    $('#prompt-ok').onclick = () => done(inp.value.trim());
+    $('#prompt-cancel').onclick = () => done(null);
+  });
+}
+
+$$('[data-close]').forEach(b => b.onclick = () => ($('#' + b.dataset.close).hidden = true));
+$$('.overlay').forEach(ov => ov.addEventListener('click', e => {
+  if (e.target === ov && ov.id !== 'm-prompt') ov.hidden = true;
+}));
+
+/* ── Hojas ── */
+function renderSheetList() {
+  const list = $('#sheet-list');
+  list.innerHTML = '';
+  db.sheets.forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'sheet-row' + (s.id === db.cur ? ' on' : '');
+
+    const pick = document.createElement('button');
+    pick.className = 'pick';
+    pick.textContent = s.name;
+    pick.onclick = () => {
+      db.cur = s.id;
+      activeIdx = 0;
+      save();
+      renderNotebook();
+      $('#m-sheets').hidden = true;
+    };
+
+    const ren = document.createElement('button');
+    ren.className = 'mini';
+    ren.textContent = '✎';
+    ren.onclick = async () => {
+      const n = await askName('Renombrar hoja', s.name);
+      if (n) { s.name = n; save(); renderSheetList(); $('#sheet-name').textContent = curSheet().name; }
+    };
+
+    const del = document.createElement('button');
+    del.className = 'mini';
+    del.textContent = '✕';
+    del.onclick = () => {
+      if (db.sheets.length <= 1) return toast('Debe quedar al menos una hoja');
+      db.sheets = db.sheets.filter(x => x.id !== s.id);
+      if (db.cur === s.id) { db.cur = db.sheets[0].id; activeIdx = 0; }
+      save();
+      renderSheetList();
+      renderNotebook();
+    };
+
+    row.append(pick, ren, del);
+    list.appendChild(row);
+  });
+}
+
+$('#btn-sheets').onclick = () => { renderSheetList(); $('#m-sheets').hidden = false; };
+
+$('#btn-new-sheet').onclick = async () => {
+  const n = await askName('Nombre de la nueva hoja', 'Nueva hoja');
+  if (!n) return;
+  const id = 's' + Date.now();
+  db.sheets.push({ id, name: n, lines: [''] });
+  db.cur = id;
+  activeIdx = 0;
+  save();
+  $('#m-sheets').hidden = true;
+  renderNotebook(0);
+};
+
+/* ── Unidades ── */
+function renderUnitList() {
+  const list = $('#unit-list');
+  list.innerHTML = '';
+  db.units.forEach((u, i) => {
+    const row = document.createElement('div');
+    row.className = 'unit-row';
+    row.innerHTML = `
+      <input class="field-inp" type="text" value="${esc(u.label)}" placeholder="Ej: Bs">
+      <input class="field-inp" type="number" step="any" inputmode="decimal" value="${u.rate ?? ''}" placeholder="Tasa">
+      <button class="btn-del" type="button">✕</button>`;
+
+    const [nameInp, rateInp, delBtn] = row.children;
+    nameInp.onchange = () => {
+      const v = nameInp.value.trim();
+      if (!v) return renderUnitList();
+      u.label = v;
+      Engine.setUnits(db.units);
+      save();
+      recalc();
+      refreshViews();
+    };
+    rateInp.onchange = () => {
+      u.rate = rateInp.value ? parseFloat(rateInp.value) : null;
+      Engine.setUnits(db.units);
+      save();
+      recalc();
+    };
+    delBtn.onclick = () => {
+      db.units.splice(i, 1);
+      Engine.setUnits(db.units);
+      save();
+      renderUnitList();
+      recalc();
+      refreshViews();
+    };
+    list.appendChild(row);
+  });
+}
+
+$('#btn-units').onclick = () => { renderUnitList(); $('#m-units').hidden = false; };
+$('#btn-add-unit').onclick = () => {
+  db.units.push({ label: 'EUR', rate: 7.5 });
+  Engine.setUnits(db.units);
+  save();
+  renderUnitList();
+  recalc();
+};
+
+/* ── Compartir ── */
+$('#btn-share').onclick = () => {
+  const s = curSheet();
+  let txt = `*${s.name}*\n\n`;
+  s.lines.forEach((l, i) => {
+    if (!l.trim()) return;
+    const r = results[i];
+    txt += (r && !r.err && r.v !== undefined)
+      ? `${l}  →  *${Engine.fmt(r.v, r.u)}*\n`
+      : `${l}\n`;
+  });
+  $('#share-text').value = txt.trim();
+  $('#m-share').hidden = false;
+};
+
+$('#btn-copy').onclick = () => {
+  navigator.clipboard.writeText($('#share-text').value).then(() => {
+    toast('Copiado');
+    $('#m-share').hidden = true;
+  });
+};
+
+$('#btn-wa').onclick = () => {
+  window.open(`https://wa.me/?text=${encodeURIComponent($('#share-text').value)}`, '_blank');
+  $('#m-share').hidden = true;
+};
+
+/* ── Ayuda y ejemplos ── */
+$('#btn-help').onclick = () => ($('#m-help').hidden = false);
+$$('.ex-btn').forEach(b => b.onclick = () => {
+  const ex = EXAMPLES_DATA[Number(b.dataset.ex)];
+  const id = 's' + Date.now();
+  db.sheets.push({ id, name: ex.name, lines: [...ex.lines] });
+  db.cur = id;
+  activeIdx = 0;
+  save();
+  $('#m-help').hidden = true;
+  renderNotebook();
+});
+
+renderNotebook();
+</script>
+</body>
+</html>
