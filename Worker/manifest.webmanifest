@@ -1,6 +1,6 @@
 {
-  "name": "App Hub Studio",
-  "short_name": "AppHub",
+  "name": "Box20",
+  "short_name": "Box20",
   "description": "Centro de aplicaciones HTML locales y PWA.",
   "start_url": "../index.html",
   "scope": "../",
