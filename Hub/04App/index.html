@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fafaf8">
+<title>PNG → WebP</title>
+<style>
+  :root{
+    --bg:#fafaf8;--surface:#ffffff;--border:#e5e3de;--border-strong:#cfccc3;
+    --text:#1a1a1a;--muted:#6b6b6b;--subtle:#9a9a9a;
+    --accent:#141414;--accent-text:#fafaf8;
+    --success:#2d6a4f;--danger:#a33;--radius:0px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{font-size:16px}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,"Helvetica Neue",Arial,sans-serif;
+    font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;
+    min-height:100dvh;padding-bottom:96px;
+  }
+  button{font-family:inherit;font-size:inherit;cursor:pointer}
+  input,select{font-family:inherit;font-size:16px;color:var(--text)}
+
+  header{
+    padding:14px 16px 12px;border-bottom:1px solid var(--border);
+    background:var(--bg);position:sticky;top:0;z-index:20;
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  }
+  header h1{font-size:12px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase}
+  .header-count{font-size:11px;color:var(--subtle);letter-spacing:0.04em;font-variant-numeric:tabular-nums}
+
+  main{max-width:640px;margin:0 auto;padding:0 0 24px}
+
+  .dropzone{
+    margin:12px 16px;padding:14px 16px;
+    border:1px dashed var(--border-strong);background:var(--surface);
+    cursor:pointer;text-align:left;display:flex;align-items:center;gap:14px;
+    transition:background .15s,border-color .15s;
+  }
+  .dropzone:active,.dropzone.over{background:#f5f4f0;border-color:var(--accent)}
+  .dropzone-icon{
+    width:36px;height:36px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    border:1px solid var(--border-strong);background:var(--bg);
+    font-size:20px;color:var(--muted);font-weight:300;
+  }
+  .dropzone-text{flex:1;min-width:0}
+  .dropzone-title{font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px}
+  .dropzone-sub{font-size:11px;color:var(--subtle);margin-top:1px}
+
+  .file-list{
+    margin:0 16px;border:1px solid var(--border);
+    background:var(--surface);max-height:240px;overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  .file-list:empty{display:none}
+  .file-item{
+    display:flex;align-items:center;gap:12px;padding:10px 12px;
+    border-bottom:1px solid var(--border);cursor:pointer;
+    transition:background .1s;
+  }
+  .file-item:last-child{border-bottom:none}
+  .file-item.active{background:#f0efe9}
+  .file-thumb{
+    width:40px;height:40px;flex-shrink:0;object-fit:cover;
+    background:#eee;border:1px solid var(--border);
+  }
+  .file-info{flex:1;min-width:0}
+  .file-name{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file-meta{
+    font-size:11px;color:var(--subtle);margin-top:2px;
+    font-variant-numeric:tabular-nums;
+    display:flex;align-items:center;gap:6px;
+  }
+  .file-meta .saving{color:var(--success);font-weight:600}
+  .file-meta .saving.neg{color:var(--danger)}
+  .file-status-dot{width:7px;height:7px;border-radius:50%;background:var(--border-strong);flex-shrink:0}
+  .file-status-dot.encoding{background:var(--accent);animation:pulse 1s ease-in-out infinite}
+  .file-status-dot.done{background:var(--success)}
+  .file-status-dot.error{background:var(--danger)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .file-remove{
+    width:30px;height:30px;flex-shrink:0;background:none;border:none;
+    color:var(--muted);font-size:20px;line-height:1;padding:0;
+  }
+
+  .preview{
+    margin:12px 16px 0;position:relative;aspect-ratio:1;
+    border:1px solid var(--border);overflow:hidden;cursor:pointer;
+    background:repeating-conic-gradient(#e9e7e2 0% 25%,#f5f4f0 0% 50%) 50%/16px 16px;
+  }
+  .preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+  .preview-badge{
+    position:absolute;left:10px;bottom:10px;
+    background:rgba(20,20,20,.82);color:#fff;
+    font-size:10px;letter-spacing:0.1em;text-transform:uppercase;
+    padding:4px 8px;font-weight:500;pointer-events:none;
+  }
+
+  .stats{
+    display:grid;grid-template-columns:1fr 1fr;gap:1px;
+    background:var(--border);margin:12px 16px 0;border:1px solid var(--border);
+  }
+  .stat{background:var(--surface);padding:10px 12px}
+  .stat-label{
+    font-size:9.5px;letter-spacing:0.1em;text-transform:uppercase;
+    color:var(--subtle);margin-bottom:3px;font-weight:500;
+  }
+  .stat-value{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+  .stat-value.pos{color:var(--success)}
+  .stat-value.neg{color:var(--danger)}
+
+  .tabs{
+    display:flex;margin:20px 16px 0;border-bottom:1px solid var(--border);
+    overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  }
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{
+    flex:1;min-width:80px;padding:12px 6px;background:none;border:none;
+    border-bottom:2px solid transparent;margin-bottom:-1px;
+    font-size:11px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;
+    color:var(--muted);cursor:pointer;white-space:nowrap;
+    transition:color .1s,border-color .1s;
+  }
+  .tab.active{color:var(--text);border-bottom-color:var(--accent)}
+
+  .panel{display:none;padding:20px 16px 8px}
+  .panel.active{display:block}
+
+  .field{margin-bottom:22px}
+  .field-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .field-label{font-size:13px;font-weight:500}
+  .field-value{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+  .field-hint{font-size:11px;line-height:1.4;color:var(--subtle);margin-top:6px}
+
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;display:block}
+  input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--border-strong)}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:18px;height:18px;margin-top:-8px;
+    background:var(--accent);border:2px solid var(--bg);border-radius:50%;cursor:pointer;
+  }
+  input[type=range]::-moz-range-track{height:2px;background:var(--border-strong)}
+  input[type=range]::-moz-range-thumb{
+    width:16px;height:16px;background:var(--accent);border:2px solid var(--bg);border-radius:50%;cursor:pointer;
+  }
+
+  input[type=number]{
+    width:100%;padding:10px 12px;background:var(--surface);
+    border:1px solid var(--border);border-radius:var(--radius);
+    -webkit-appearance:none;appearance:none;
+  }
+  input[type=number]:focus{outline:none;border-color:var(--accent)}
+
+  .segmented{
+    display:grid;grid-template-columns:1fr 1fr;gap:1px;
+    background:var(--border);border:1px solid var(--border);margin-bottom:24px;
+  }
+  .segmented button{
+    padding:12px;background:var(--surface);border:none;
+    font-size:12px;font-weight:500;letter-spacing:0.05em;text-transform:uppercase;
+    color:var(--muted);cursor:pointer;transition:background .12s,color .12s;
+  }
+  .segmented button.active{background:var(--accent);color:var(--accent-text)}
+
+  .checkbox{
+    display:flex;align-items:center;gap:12px;
+    padding:12px 0;cursor:pointer;border-top:1px solid var(--border);
+  }
+  .checkbox:first-of-type{border-top:none}
+  .checkbox input{width:18px;height:18px;flex-shrink:0;accent-color:var(--accent);cursor:pointer}
+  .checkbox span{font-size:13px;line-height:1.4}
+
+  .warning{
+    margin:12px 16px 0;padding:10px 12px;
+    background:#fff8e6;border:1px solid #e8d9a8;
+    font-size:12px;line-height:1.4;color:#6a5a2a;
+  }
+  .disabled-note{padding:24px 0;text-align:center;font-size:12px;color:var(--subtle)}
+
+  .preset-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .btn-secondary{
+    padding:11px 8px;background:var(--surface);
+    border:1px solid var(--border-strong);border-radius:var(--radius);
+    font-size:12px;font-weight:500;letter-spacing:0.03em;
+    color:var(--text);cursor:pointer;transition:background .1s;
+  }
+  .btn-secondary:active{background:#f0efe9}
+  .presets-list{border:1px solid var(--border);background:var(--surface)}
+  .presets-list:empty{display:none}
+  .preset-item{
+    display:flex;align-items:center;
+    padding:12px 14px;border-bottom:1px solid var(--border);cursor:pointer;
+  }
+  .preset-item:last-child{border-bottom:none}
+  .preset-item:active{background:#f0efe9}
+  .preset-name{flex:1;font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .preset-remove{
+    width:26px;height:26px;flex-shrink:0;background:none;border:none;
+    color:var(--muted);font-size:18px;line-height:1;padding:0;margin-left:10px;
+  }
+  .preset-empty{padding:24px 14px;text-align:center;font-size:12px;color:var(--subtle)}
+
+  .actionbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;
+    background:var(--surface);border-top:1px solid var(--border);
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));
+    display:flex;gap:14px;align-items:center;
+  }
+  .actionbar[hidden]{display:none}
+  .actionbar-progress{
+    position:absolute;left:0;right:0;top:-2px;height:2px;background:transparent;overflow:hidden;
+  }
+  .actionbar-progress-fill{
+    height:100%;width:0%;background:var(--accent);transition:width .15s ease;
+  }
+  .actionbar-info{flex:1;min-width:0}
+  .actionbar-size{font-size:18px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+  .actionbar-meta{font-size:10.5px;color:var(--subtle);letter-spacing:0.04em;margin-top:2px;font-variant-numeric:tabular-nums}
+  .actionbar button{
+    padding:12px 18px;background:var(--accent);color:var(--accent-text);
+    border:none;border-radius:var(--radius);
+    font-size:12px;font-weight:500;letter-spacing:0.05em;text-transform:uppercase;
+    white-space:nowrap;transition:opacity .1s;
+  }
+  .actionbar button:active{opacity:.8}
+  .actionbar button:disabled{opacity:.4;cursor:not-allowed}
+
+  .loading-spinner{
+    display:inline-block;width:12px;height:12px;
+    border:1.5px solid var(--border-strong);border-top-color:var(--accent);
+    border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;flex-shrink:0;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .empty-state{margin:40px 16px;text-align:center;color:var(--subtle);font-size:13px;line-height:1.6}
+
+  /* Pantalla de carga real */
+  .loading-overlay{
+    position:fixed;inset:0;z-index:100;
+    background:rgba(250,250,248,0.88);
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    display:flex;align-items:center;justify-content:center;padding:24px;
+  }
+  .loading-overlay[hidden]{display:none}
+  .loading-card{
+    width:100%;max-width:340px;
+    background:var(--surface);border:1px solid var(--border-strong);
+    padding:20px;box-shadow:0 12px 32px rgba(0,0,0,0.06);
+  }
+  .loading-title{
+    font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;
+    display:flex;align-items:center;gap:10px;
+  }
+  .loading-detail{
+    font-size:13px;color:var(--muted);margin-top:10px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .loading-bar-track{
+    margin-top:14px;width:100%;height:4px;background:var(--border);overflow:hidden;
+  }
+  .loading-bar-fill{
+    height:100%;width:0%;background:var(--accent);transition:width .12s linear;
+  }
+  .loading-meta{
+    margin-top:8px;display:flex;justify-content:space-between;align-items:center;
+    font-size:11px;color:var(--subtle);font-variant-numeric:tabular-nums;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>PNG → WebP</h1>
+  <div class="header-count" id="header-count" hidden></div>
+</header>
+
+<main>
+  <div class="dropzone" id="dropzone">
+    <div class="dropzone-icon">+</div>
+    <div class="dropzone-text">
+      <div class="dropzone-title" id="dropzone-title">
+        <span class="loading-spinner"></span>Cargando codificador
+      </div>
+      <div class="dropzone-sub" id="dropzone-sub">Un momento…</div>
+    </div>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+  </div>
+
+  <div class="warning" id="fallback-warning" hidden></div>
+
+  <div class="empty-state" id="empty-state" hidden>
+    Sin imágenes cargadas.<br>Usa el botón de arriba para empezar.
+  </div>
+
+  <div id="workspace" hidden>
+    <div class="file-list" id="file-list"></div>
+
+    <div class="preview" id="preview">
+      <img id="preview-img" alt="">
+      <div class="preview-badge" id="preview-badge">WebP</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Dimensiones</div><div class="stat-value" id="stat-dims">—</div></div>
+      <div class="stat"><div class="stat-label">Original</div><div class="stat-value" id="stat-orig">—</div></div>
+      <div class="stat"><div class="stat-label">WebP</div><div class="stat-value" id="stat-size">—</div></div>
+      <div class="stat"><div class="stat-label">Ahorro</div><div class="stat-value" id="stat-saving">—</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="compression">Compresión</button>
+      <button class="tab" data-tab="dimensions">Tamaño</button>
+      <button class="tab" data-tab="advanced">Avanzado</button>
+      <button class="tab" data-tab="presets">Presets</button>
+    </div>
+
+    <div class="panel active" id="panel-compression">
+      <div class="segmented" id="mode-toggle">
+        <button class="active" data-mode="lossy">Lossy</button>
+        <button data-mode="lossless">Lossless</button>
+      </div>
+
+      <div id="lossy-controls">
+        <div class="field">
+          <div class="field-header"><label class="field-label">Calidad</label><span class="field-value" id="val-quality">75</span></div>
+          <input type="range" id="in-quality" min="0" max="100" value="75">
+          <div class="field-hint">Fidelidad visual. Bajo = más pequeño y con más artefactos.</div>
+        </div>
+        <div class="field">
+          <div class="field-header"><label class="field-label">Calidad de alfa</label><span class="field-value" id="val-alpha">100</span></div>
+          <input type="range" id="in-alpha" min="0" max="100" value="100">
+          <div class="field-hint">Solo afecta si el PNG tiene transparencia.</div>
+        </div>
+      </div>
+
+      <div id="lossless-controls" hidden>
+        <div class="field">
+          <div class="field-header"><label class="field-label">Near-lossless</label><span class="field-value" id="val-nl">100</span></div>
+          <input type="range" id="in-nl" min="0" max="100" value="100">
+          <div class="field-hint">100 = lossless puro. Menos permite micro-pérdidas.</div>
+        </div>
+        <label class="checkbox"><input type="checkbox" id="in-exact"><span>Preservar RGB bajo alfa = 0</span></label>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-dimensions">
+      <div class="field">
+        <div class="field-header"><label class="field-label">Escala</label><span class="field-value" id="val-scale">100%</span></div>
+        <input type="range" id="in-scale" min="5" max="100" value="100" step="1">
+        <div class="field-hint">Se aplica a todas las imágenes (proporcional).</div>
+      </div>
+      <div class="field">
+        <div class="field-header"><label class="field-label">Ancho del archivo seleccionado</label></div>
+        <input type="number" id="in-width" min="1" step="1" inputmode="numeric">
+        <div class="field-hint">Cambiar este valor recalcula la escala global.</div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-advanced">
+      <div class="field">
+        <div class="field-header"><label class="field-label">Método de codificación</label><span class="field-value" id="val-method">4</span></div>
+        <input type="range" id="in-method" min="0" max="6" value="4">
+        <div class="field-hint">No cambia la calidad. Más alto = más lento y algo más pequeño.</div>
+      </div>
+
+      <div id="lossy-advanced">
+        <div class="field">
+          <div class="field-header"><label class="field-label">SNS strength</label><span class="field-value" id="val-sns">50</span></div>
+          <input type="range" id="in-sns" min="0" max="100" value="50">
+        </div>
+        <div class="field">
+          <div class="field-header"><label class="field-label">Filter strength</label><span class="field-value" id="val-filter">60</span></div>
+          <input type="range" id="in-filter" min="0" max="100" value="60">
+        </div>
+        <div class="field">
+          <div class="field-header"><label class="field-label">Filter sharpness</label><span class="field-value" id="val-sharp">0</span></div>
+          <input type="range" id="in-sharp" min="0" max="7" value="0">
+        </div>
+        <div class="field">
+          <div class="field-header"><label class="field-label">Segments</label><span class="field-value" id="val-seg">4</span></div>
+          <input type="range" id="in-seg" min="1" max="4" value="4">
+        </div>
+        <div class="field">
+          <div class="field-header"><label class="field-label">Pass</label><span class="field-value" id="val-pass">1</span></div>
+          <input type="range" id="in-pass" min="1" max="10" value="1">
+        </div>
+        <label class="checkbox"><input type="checkbox" id="in-sharpyuv" checked><span>Sharp YUV (mejor color en bordes)</span></label>
+        <label class="checkbox"><input type="checkbox" id="in-autofilter"><span>Auto filter</span></label>
+      </div>
+
+      <div id="lossless-advanced" class="disabled-note" hidden>
+        Los parámetros de filtro solo aplican en modo lossy.
+      </div>
+    </div>
+
+    <div class="panel" id="panel-presets">
+      <div class="field">
+        <div class="field-header"><label class="field-label">Configuración actual</label></div>
+        <div class="preset-actions">
+          <button class="btn-secondary" id="btn-save-preset">Guardar</button>
+          <button class="btn-secondary" id="btn-export">Exportar</button>
+          <button class="btn-secondary" id="btn-import">Importar</button>
+        </div>
+        <input type="file" id="import-file" accept=".json,application/json" hidden>
+        <div class="field-hint">Los presets se guardan en este dispositivo. Exporta a JSON para compartir.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-header"><label class="field-label">Guardados</label></div>
+        <div class="presets-list" id="presets-list"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="actionbar" id="actionbar" hidden>
+  <div class="actionbar-progress" id="actionbar-progress" hidden>
+    <div class="actionbar-progress-fill" id="actionbar-progress-fill"></div>
+  </div>
+  <div class="actionbar-info">
+    <div class="actionbar-size" id="actionbar-size">—</div>
+    <div class="actionbar-meta" id="actionbar-meta">—</div>
+  </div>
+  <button id="btn-download" disabled>Descargar</button>
+</div>
+
+<div class="loading-overlay" id="loading-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="loading-title">
+  <div class="loading-card">
+    <div class="loading-title" id="loading-title">
+      <span class="loading-spinner"></span>
+      <span id="loading-title-text">Procesando</span>
+    </div>
+    <div class="loading-detail" id="loading-detail">Preparando…</div>
+    <div class="loading-bar-track">
+      <div class="loading-bar-fill" id="loading-bar-fill"></div>
+    </div>
+    <div class="loading-meta">
+      <span id="loading-count">0 / 0</span>
+      <span id="loading-pct">0%</span>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+
+const DEFAULT_PARAMS = {
+  mode: 'lossy',
+  method: 4,
+  scale: 100,
+  lossy: {
+    quality: 75, alpha_quality: 100, sns_strength: 50,
+    filter_strength: 60, filter_sharpness: 0, segments: 4,
+    pass: 1, use_sharp_yuv: 1, autofilter: 0,
+  },
+  lossless: { quality: 100, exact: 0 },
+};
+
+let showingOriginal = false;
+let worker = null;
+let pendingTimer = null;
+let saveTimer = null;
+let encodingOverlayTimer = null;
+let encodingWaiters = [];
+
+const state = {
+  files: [],
+  selectedId: null,
+  params: structuredClone(DEFAULT_PARAMS),
+  encodingQueue: [],
+  batchTotal: 0,
+  batchDone: 0,
+  isEncoding: false,
+  pendingReencode: false,
+  isDownloading: false,
+  presets: [],
+  nextId: 1,
+  encoderReady: false,
+  encoderFull: false,
+};
+
+/* ───────── PANTALLA DE CARGA REAL ───────── */
+const loadingUI = {
+  delayTimer: null,
+  visible: false,
+  owner: null, // 'import' | 'encode' | 'zip'
+
+  show(owner, title, detail, done, total, delayMs = 0) {
+    clearTimeout(this.delayTimer);
+    this.owner = owner;
+    const apply = () => {
+      this.visible = true;
+      $('loading-overlay').hidden = false;
+      this.update(title, detail, done, total);
+    };
+    if (delayMs > 0 && !this.visible) {
+      this.delayTimer = setTimeout(apply, delayMs);
+    } else {
+      apply();
+    }
+  },
+
+  update(title, detail, done, total) {
+    const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+    if (title) $('loading-title-text').textContent = title;
+    if (detail !== undefined) $('loading-detail').textContent = detail;
+    $('loading-bar-fill').style.width = pct + '%';
+    $('loading-count').textContent = total > 0 ? `${done} / ${total}` : '—';
+    $('loading-pct').textContent = `${pct}%`;
+  },
+
+  hide(owner) {
+    if (owner && this.owner && this.owner !== owner) return;
+    clearTimeout(this.delayTimer);
+    this.visible = false;
+    this.owner = null;
+    $('loading-overlay').hidden = true;
+  },
+};
+
+function nextFrame() {
+  return new Promise(r => requestAnimationFrame(() => r()));
+}
+
+/* ───────── WORKER ───────── */
+const workerSource = `
+  let encoder = null;
+
+  function isWebpBytes(buf) {
+    const b = new Uint8Array(buf);
+    return b.length >= 12 &&
+      b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+      b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50;
+  }
+
+  async function tryLoadEncoder(url) {
+    const mod = await import(url);
+    const fn = mod.encode || mod.default;
+    if (typeof fn !== 'function') throw new Error('encode no disponible');
+    // Verifica que el WASM realmente inicialice y genere WebP válido
+    const test = new ImageData(new Uint8ClampedArray([0, 0, 0, 255]), 1, 1);
+    const buf = await fn(test, { quality: 75 });
+    if (!isWebpBytes(buf)) throw new Error('Salida no es WebP');
+    return fn;
+  }
+
+  (async () => {
+    const urls = [
+      'https://cdn.jsdelivr.net/npm/@jsquash/webp@1.5.0/encode.js/+esm',
+      'https://cdn.jsdelivr.net/npm/@jsquash/webp@1.4.0/+esm',
+      'https://esm.sh/@jsquash/webp@1.5.0/encode?bundle',
+    ];
+    for (const url of urls) {
+      try {
+        encoder = await tryLoadEncoder(url);
+        break;
+      } catch (e) {}
+    }
+    self.postMessage({ type: 'ready', full: !!encoder });
+  })();
+
+  function resizeImageData(imgData, w, h) {
+    if (typeof OffscreenCanvas === 'undefined') {
+      throw new Error('OffscreenCanvas no soportado para redimensionar');
+    }
+    const src = new OffscreenCanvas(imgData.width, imgData.height);
+    src.getContext('2d').putImageData(imgData, 0, 0);
+    const dst = new OffscreenCanvas(w, h);
+    const ctx = dst.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, 0, 0, w, h);
+    return ctx.getImageData(0, 0, w, h);
+  }
+
+  async function fallbackEncode(imgData, quality) {
+    if (typeof OffscreenCanvas === 'undefined') {
+      throw new Error('Codificador WebP no disponible en este navegador');
+    }
+    const c = new OffscreenCanvas(imgData.width, imgData.height);
+    const ctx = c.getContext('2d');
+    ctx.putImageData(imgData, 0, 0);
+    const blob = await c.convertToBlob({ type: 'image/webp', quality: Math.max(0, Math.min(1, quality / 100)) });
+    const buf = await blob.arrayBuffer();
+    if (!isWebpBytes(buf)) {
+      throw new Error('Este navegador no soporta codificación WebP nativa sin el módulo WASM');
+    }
+    return buf;
+  }
+
+  self.onmessage = async (e) => {
+    const msg = e.data;
+    if (msg.type !== 'process') return;
+    const data = new Uint8ClampedArray(msg.data);
+    try {
+      const imageData = new ImageData(data, msg.width, msg.height);
+      let toEncode = imageData;
+      if (msg.outWidth !== msg.width || msg.outHeight !== msg.height) {
+        toEncode = resizeImageData(imageData, msg.outWidth, msg.outHeight);
+      }
+      let buffer;
+      if (encoder) buffer = await encoder(toEncode, msg.options);
+      else buffer = await fallbackEncode(toEncode, msg.options.quality ?? 80);
+
+      if (!isWebpBytes(buffer)) {
+        throw new Error('El resultado no tiene formato WebP válido');
+      }
+
+      self.postMessage({
+        type: 'result',
+        id: msg.id,
+        buffer,
+        imageData: { data: data.buffer, width: msg.width, height: msg.height },
+      }, [buffer, data.buffer]);
+    } catch (err) {
+      self.postMessage({
+        type: 'error',
+        id: msg.id,
+        message: err?.message || String(err),
+        imageData: { data: data.buffer, width: msg.width, height: msg.height },
+      }, [data.buffer]);
+    }
+  };
+`;
+
+function initWorker() {
+  try {
+    const url = URL.createObjectURL(new Blob([workerSource], { type: 'application/javascript' }));
+    worker = new Worker(url, { type: 'module' });
+    worker.onmessage = onWorkerMessage;
+    worker.onerror = (e) => { console.error('Worker error', e); enableFallbackMode(); };
+  } catch (e) {
+    console.error('No se pudo crear worker', e);
+    enableFallbackMode();
+  }
+}
+
+function enableFallbackMode() {
+  if (state.encoderReady) return;
+  state.encoderReady = true;
+  state.encoderFull = false;
+  $('dropzone-title').textContent = 'Añadir imágenes';
+  $('dropzone-sub').textContent = 'Toca o arrastra archivos PNG';
+  $('fallback-warning').textContent = 'No se pudo cargar el codificador WebP completo (WASM). Se usará el codificador básico del navegador (solo calidad básica).';
+  $('fallback-warning').hidden = false;
+  if (state.files.length > 0) scheduleReencodeAll(0);
+}
+
+function onWorkerMessage(e) {
+  const msg = e.data;
+  if (msg.type === 'ready') {
+    state.encoderReady = true;
+    state.encoderFull = msg.full;
+    $('dropzone-title').textContent = 'Añadir imágenes';
+    $('dropzone-sub').textContent = 'Toca o arrastra archivos PNG';
+    if (!msg.full) {
+      $('fallback-warning').textContent = 'Codificador avanzado WASM no disponible (sin conexión o bloqueado). Se usará el codificador básico del navegador.';
+      $('fallback-warning').hidden = false;
+    } else {
+      $('fallback-warning').hidden = true;
+    }
+    if (state.files.length > 0) scheduleReencodeAll(0);
+  } else if (msg.type === 'result') {
+    finishEncode(msg);
+  } else if (msg.type === 'error') {
+    console.error('Encode error', msg.message);
+    const file = state.files.find(f => f.id === msg.id);
+    if (file) {
+      if (msg.imageData?.data) {
+        file.imageData = new ImageData(
+          new Uint8ClampedArray(msg.imageData.data),
+          msg.imageData.width,
+          msg.imageData.height
+        );
+      }
+      file.status = 'error';
+      file.errorMsg = msg.message;
+      if (file.result?.url) URL.revokeObjectURL(file.result.url);
+      file.result = null;
+      if (file.id === state.selectedId) {
+        updatePreviewForFile(file);
+        updateStatsForFile(file);
+      }
+    }
+    state.batchDone++;
+    state.isEncoding = false;
+    renderFileList();
+    afterEncode();
+  }
+}
+
+/* ───────── CARGA DE ARCHIVOS ───────── */
+async function addFiles(fileList) {
+  const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+  if (files.length === 0) return;
+
+  const total = files.length;
+  const totalBytes = files.reduce((s, f) => s + f.size, 0);
+  const immediate = total > 2 || totalBytes > 3 * 1024 * 1024;
+  loadingUI.show('import', 'Cargando imágenes', files[0].name, 0, total, immediate ? 0 : 250);
+
+  for (let i = 0; i < total; i++) {
+    const file = files[i];
+    loadingUI.update('Cargando imágenes', file.name, i, total);
+    await nextFrame();
+
+    const id = state.nextId++;
+    const originalUrl = URL.createObjectURL(file);
+    try {
+      const img = await loadImage(originalUrl);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+      const imageData = ctx.getImageData(0, 0, img.naturalWidth, img.naturalHeight);
+
+      state.files.push({
+        id, file, name: file.name, originalUrl,
+        origWidth: img.naturalWidth, origHeight: img.naturalHeight,
+        origSize: file.size, imageData, status: 'pending', result: null, errorMsg: null,
+      });
+    } catch (e) {
+      URL.revokeObjectURL(originalUrl);
+      console.error('Error cargando', file.name, e);
+    }
+    loadingUI.update('Cargando imágenes', file.name, i + 1, total);
+  }
+
+  if (!state.selectedId && state.files.length > 0) {
+    selectFile(state.files[0].id);
+  }
+
+  renderAll();
+  if (loadingUI.visible) {
+    loadingUI.update('Codificando WebP', 'Iniciando…', 0, state.files.length);
+  } else {
+    loadingUI.hide('import');
+  }
+  scheduleReencodeAll(0);
+}
+
+function loadImage(url) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => res(img);
+    img.onerror = rej;
+    img.src = url;
+  });
+}
+
+function removeFile(id) {
+  const idx = state.files.findIndex(f => f.id === id);
+  if (idx < 0) return;
+  const file = state.files[idx];
+  URL.revokeObjectURL(file.originalUrl);
+  if (file.result?.url) URL.revokeObjectURL(file.result.url);
+  state.files.splice(idx, 1);
+  state.encodingQueue = state.encodingQueue.filter(x => x !== id);
+
+  if (state.selectedId === id) {
+    state.selectedId = state.files[0]?.id ?? null;
+    if (state.selectedId) {
+      selectFile(state.selectedId);
+    } else {
+      showingOriginal = false;
+    }
+  }
+  renderAll();
+  if (state.files.length === 0) resolveEncodingWaiters();
+}
+
+function selectFile(id) {
+  const file = state.files.find(f => f.id === id);
+  if (!file) return;
+  state.selectedId = id;
+  showingOriginal = !file.result;
+  updatePreviewForFile(file);
+  updateStatsForFile(file);
+  syncWidthInput();
+  renderFileList();
+  updateActionBar();
+}
+
+/* ───────── COLA DE CODIFICACIÓN ───────── */
+function markPendingEncoding() {
+  for (const f of state.files) {
+    if (f.status !== 'encoding') f.status = 'pending';
+  }
+  updateActionBar();
+}
+
+function scheduleReencodeAll(delay = 300) {
+  clearTimeout(pendingTimer);
+  markPendingEncoding();
+  pendingTimer = setTimeout(() => {
+    pendingTimer = null;
+    startEncodingQueue();
+  }, delay);
+}
+
+function startEncodingQueue() {
+  if (!state.encoderReady) return;
+  if (state.files.length === 0) {
+    loadingUI.hide('encode');
+    resolveEncodingWaiters();
+    return;
+  }
+  if (state.isEncoding) {
+    state.pendingReencode = true;
+    state.encodingQueue = [];
+    return;
+  }
+  state.encodingQueue = state.files.map(f => f.id);
+  state.batchTotal = state.encodingQueue.length;
+  state.batchDone = 0;
+
+  // Mostrar pantalla de carga si ya estaba abierta o si tarda más de 450 ms
+  if (loadingUI.visible && loadingUI.owner !== 'zip') {
+    loadingUI.show('encode', 'Codificando WebP', state.files[0]?.name || 'Procesando…', 0, state.batchTotal, 0);
+  } else {
+    clearTimeout(encodingOverlayTimer);
+    encodingOverlayTimer = setTimeout(() => {
+      if (state.isEncoding && !state.isDownloading) {
+        const cur = state.files.find(f => f.status === 'encoding');
+        loadingUI.show('encode', 'Codificando WebP', cur?.name || 'Procesando…', state.batchDone, state.batchTotal, 0);
+      }
+    }, 450);
+  }
+
+  processQueue();
+}
+
+function processQueue() {
+  if (state.isEncoding) return;
+  if (state.encodingQueue.length === 0) {
+    clearTimeout(encodingOverlayTimer);
+    if (!state.isDownloading) loadingUI.hide('encode');
+    updateActionBar();
+    resolveEncodingWaiters();
+    return;
+  }
+
+  const id = state.encodingQueue.shift();
+  const file = state.files.find(f => f.id === id);
+  if (!file || !file.imageData) {
+    state.batchDone++;
+    processQueue();
+    return;
+  }
+
+  state.isEncoding = true;
+  file.status = 'encoding';
+  file.errorMsg = null;
+  renderFileList();
+  updateActionBar();
+
+  if (loadingUI.visible && loadingUI.owner === 'encode') {
+    loadingUI.update('Codificando WebP', file.name, state.batchDone, state.batchTotal);
+  }
+
+  const { w, h } = getOutputDims(file);
+  const buffer = file.imageData.data.buffer;
+  file.imageData = null;
+
+  worker.postMessage({
+    type: 'process',
+    id: file.id,
+    data: buffer,
+    width: file.origWidth,
+    height: file.origHeight,
+    outWidth: w,
+    outHeight: h,
+    options: buildOptions(),
+  }, [buffer]);
+}
+
+function finishEncode(msg) {
+  try {
+    const file = state.files.find(f => f.id === msg.id);
+    if (file) {
+      file.imageData = new ImageData(
+        new Uint8ClampedArray(msg.imageData.data),
+        msg.imageData.width,
+        msg.imageData.height
+      );
+      const blob = new Blob([msg.buffer], { type: 'image/webp' });
+      if (file.result?.url) URL.revokeObjectURL(file.result.url);
+      file.result = { blob, url: URL.createObjectURL(blob), size: blob.size };
+      file.status = 'done';
+      if (file.id === state.selectedId) {
+        updatePreviewForFile(file);
+        updateStatsForFile(file);
+      }
+    }
+  } catch (err) {
+    console.error('finishEncode error:', err);
+    const file = state.files.find(f => f.id === msg.id);
+    if (file) file.status = 'error';
+  } finally {
+    state.batchDone++;
+    state.isEncoding = false;
+    renderFileList();
+    afterEncode();
+  }
+}
+
+function afterEncode() {
+  if (state.pendingReencode) {
+    state.pendingReencode = false;
+    startEncodingQueue();
+    return;
+  }
+  if (state.encodingQueue.length > 0) {
+    if (loadingUI.visible && loadingUI.owner === 'encode') {
+      loadingUI.update('Codificando WebP', 'Siguiente…', state.batchDone, state.batchTotal);
+    }
+    processQueue();
+    updateActionBar();
+    return;
+  }
+  clearTimeout(encodingOverlayTimer);
+  if (!state.isDownloading) loadingUI.hide('encode');
+  updateActionBar();
+  resolveEncodingWaiters();
+}
+
+function waitForEncodingDone() {
+  if (pendingTimer) {
+    clearTimeout(pendingTimer);
+    pendingTimer = null;
+    startEncodingQueue();
+  }
+  const hasPending = state.isEncoding || state.encodingQueue.length > 0 || state.pendingReencode ||
+    state.files.some(f => f.status === 'pending' || f.status === 'encoding');
+  if (!hasPending) return Promise.resolve();
+  return new Promise(res => encodingWaiters.push(res));
+}
+
+function resolveEncodingWaiters() {
+  if (state.isEncoding || state.encodingQueue.length > 0 || state.pendingReencode || pendingTimer) return;
+  const list = encodingWaiters.splice(0);
+  list.forEach(fn => fn());
+}
+
+function getOutputDims(file) {
+  const s = state.params.scale / 100;
+  return {
+    w: Math.max(1, Math.round(file.origWidth * s)),
+    h: Math.max(1, Math.round(file.origHeight * s)),
+  };
+}
+
+function buildOptions() {
+  const p = state.params;
+  if (p.mode === 'lossy') {
+    const l = p.lossy;
+    return {
+      lossless: 0,
+      quality: l.quality,
+      alpha_quality: l.alpha_quality,
+      method: p.method,
+      sns_strength: l.sns_strength,
+      filter_strength: l.filter_strength,
+      filter_sharpness: l.filter_sharpness,
+      segments: l.segments,
+      pass: l.pass,
+      use_sharp_yuv: l.use_sharp_yuv,
+      autofilter: l.autofilter,
+    };
+  }
+  const ll = p.lossless;
+  return {
+    lossless: 1,
+    quality: 100,
+    near_lossless: ll.quality,
+    method: p.method,
+    exact: ll.exact,
+  };
+}
+
+/* ───────── RENDER ───────── */
+function renderAll() {
+  renderFileList();
+  updateActionBar();
+  updateHeader();
+  updateEmptyState();
+  syncInputsFromParams();
+}
+
+function updateEmptyState() {
+  const empty = state.files.length === 0;
+  $('workspace').hidden = empty;
+  $('actionbar').hidden = empty;
+  $('empty-state').hidden = !empty;
+}
+
+function updateHeader() {
+  const n = state.files.length;
+  if (n === 0) { $('header-count').hidden = true; return; }
+  $('header-count').hidden = false;
+  const done = state.files.filter(f => f.status === 'done').length;
+  $('header-count').textContent = `${done}/${n}`;
+}
+
+function renderFileList() {
+  const list = $('file-list');
+  if (state.files.length === 0) { list.innerHTML = ''; return; }
+
+  list.innerHTML = state.files.map(f => {
+    const active = f.id === state.selectedId ? ' active' : '';
+    const dotClass = f.status === 'encoding' ? 'encoding'
+      : f.status === 'done' ? 'done'
+      : f.status === 'error' ? 'error' : '';
+    let meta = formatBytes(f.origSize);
+    if (f.status === 'done' && f.result) {
+      const saving = Math.round((1 - f.result.size / f.origSize) * 100);
+      const cls = saving >= 0 ? 'saving' : 'saving neg';
+      meta = `${formatBytes(f.origSize)} → ${formatBytes(f.result.size)} <span class="${cls}">${saving >= 0 ? '−' + saving : '+' + (-saving)}%</span>`;
+    } else if (f.status === 'encoding') {
+      meta = `${formatBytes(f.origSize)} → codificando…`;
+    } else if (f.status === 'pending') {
+      meta = `${formatBytes(f.origSize)} → en espera`;
+    } else if (f.status === 'error') {
+      meta = `${formatBytes(f.origSize)} → Error`;
+    }
+    return `
+      <div class="file-item${active}" data-id="${f.id}">
+        <img class="file-thumb" src="${f.originalUrl}" loading="lazy" decoding="async" alt="">
+        <div class="file-info">
+          <div class="file-name">${escapeHtml(f.name)}</div>
+          <div class="file-meta"><span class="file-status-dot ${dotClass}"></span>${meta}</div>
+        </div>
+        <button class="file-remove" data-remove="${f.id}" aria-label="Eliminar">×</button>
+      </div>`;
+  }).join('');
+
+  list.querySelectorAll('.file-item').forEach(el => {
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('.file-remove')) return;
+      selectFile(+el.dataset.id);
+    });
+  });
+  list.querySelectorAll('.file-remove').forEach(btn => {
+    btn.addEventListener('click', (e) => { e.stopPropagation(); removeFile(+btn.dataset.remove); });
+  });
+}
+
+function updatePreviewForFile(file) {
+  const showOrig = showingOriginal || !file.result;
+  $('preview-img').src = showOrig ? file.originalUrl : file.result.url;
+  $('preview-badge').textContent = showOrig ? 'Original' : 'WebP';
+}
+
+function updateStatsForFile(file) {
+  const { w, h } = getOutputDims(file);
+  $('stat-dims').textContent = `${w} × ${h}`;
+  $('stat-orig').textContent = formatBytes(file.origSize);
+
+  const sizeEl = $('stat-size');
+  const savingEl = $('stat-saving');
+  if (file.status === 'done' && file.result) {
+    sizeEl.textContent = formatBytes(file.result.size);
+    const saving = Math.round((1 - file.result.size / file.origSize) * 100);
+    if (saving > 0) { savingEl.textContent = `−${saving}%`; savingEl.className = 'stat-value pos'; }
+    else if (saving < 0) { savingEl.textContent = `+${-saving}%`; savingEl.className = 'stat-value neg'; }
+    else { savingEl.textContent = '0%'; savingEl.className = 'stat-value'; }
+  } else if (file.status === 'error') {
+    sizeEl.textContent = 'Error';
+    savingEl.textContent = '—';
+    savingEl.className = 'stat-value';
+  } else {
+    sizeEl.textContent = file.status === 'encoding' ? '…' : '—';
+    savingEl.textContent = '—';
+    savingEl.className = 'stat-value';
+  }
+}
+
+function updateActionBar() {
+  const total = state.files.length;
+  if (total === 0) { $('actionbar').hidden = true; return; }
+  $('actionbar').hidden = false;
+
+  let selected = state.files.find(f => f.id === state.selectedId);
+  if (!selected) {
+    selected = state.files[0];
+    state.selectedId = selected.id;
+  }
+
+  const done = state.files.filter(f => f.status === 'done' && f.result);
+  const working = state.isEncoding || !!pendingTimer || state.files.some(f => f.status === 'pending' || f.status === 'encoding');
+
+  $('actionbar-size').textContent = selected?.result ? formatBytes(selected.result.size) : '—';
+
+  const prog = $('actionbar-progress');
+  const progFill = $('actionbar-progress-fill');
+  if (working && state.batchTotal > 0) {
+    prog.hidden = false;
+    progFill.style.width = Math.min(100, Math.round((state.batchDone / state.batchTotal) * 100)) + '%';
+  } else {
+    prog.hidden = true;
+    progFill.style.width = '0%';
+  }
+
+  if (working) {
+    $('actionbar-meta').textContent = `Procesando ${Math.min(done.length + 1, total)}/${total}`;
+  } else if (done.length === total && total > 0) {
+    const totalSize = done.reduce((s, f) => s + f.result.size, 0);
+    $('actionbar-meta').textContent = total === 1
+      ? `${bpp(done[0]).toFixed(2)} bpp`
+      : `${done.length} archivos · ${formatBytes(totalSize)} total`;
+  } else {
+    $('actionbar-meta').textContent = `${done.length}/${total} listos`;
+  }
+
+  const btn = $('btn-download');
+  if (state.isDownloading) {
+    btn.disabled = true;
+    return;
+  }
+
+  if (total > 1) {
+    btn.textContent = working ? `Procesando (${done.length}/${total})` : `Descargar ZIP (${done.length})`;
+    btn.disabled = done.length === 0 && !working;
+  } else {
+    btn.textContent = working ? 'Procesando…' : 'Descargar WebP';
+    btn.disabled = (!selected?.result && !working) || selected?.status === 'error';
+  }
+  updateHeader();
+}
+
+function bpp(file) {
+  const { w, h } = getOutputDims(file);
+  return (file.result.size * 8) / (w * h);
+}
+
+/* ───────── PARAMS → UI ───────── */
+function syncInputsFromParams() {
+  const p = state.params;
+  document.querySelectorAll('#mode-toggle button').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === p.mode);
+  });
+  $('lossy-controls').hidden = p.mode !== 'lossy';
+  $('lossless-controls').hidden = p.mode !== 'lossless';
+  $('lossy-advanced').hidden = p.mode !== 'lossy';
+  $('lossless-advanced').hidden = p.mode !== 'lossless';
+
+  const l = p.lossy;
+  $('in-quality').value = l.quality; $('val-quality').textContent = l.quality;
+  $('in-alpha').value = l.alpha_quality; $('val-alpha').textContent = l.alpha_quality;
+  $('in-sns').value = l.sns_strength; $('val-sns').textContent = l.sns_strength;
+  $('in-filter').value = l.filter_strength; $('val-filter').textContent = l.filter_strength;
+  $('in-sharp').value = l.filter_sharpness; $('val-sharp').textContent = l.filter_sharpness;
+  $('in-seg').value = l.segments; $('val-seg').textContent = l.segments;
+  $('in-pass').value = l.pass; $('val-pass').textContent = l.pass;
+  $('in-sharpyuv').checked = !!l.use_sharp_yuv;
+  $('in-autofilter').checked = !!l.autofilter;
+
+  const ll = p.lossless;
+  $('in-nl').value = ll.quality; $('val-nl').textContent = ll.quality;
+  $('in-exact').checked = !!ll.exact;
+
+  $('in-method').value = p.method; $('val-method').textContent = p.method;
+  $('in-scale').value = p.scale; $('val-scale').textContent = p.scale + '%';
+  syncWidthInput();
+}
+
+function syncWidthInput() {
+  const file = state.files.find(f => f.id === state.selectedId);
+  if (!file) return;
+  const { w } = getOutputDims(file);
+  $('in-width').value = w;
+}
+
+function onParamsChanged() {
+  saveLastParams();
+  const sel = state.files.find(f => f.id === state.selectedId);
+  if (sel) updateStatsForFile(sel);
+  scheduleReencodeAll(300);
+}
+
+/* ───────── PRESETS ───────── */
+function loadPresets() {
+  try {
+    state.presets = JSON.parse(localStorage.getItem('webp-presets') || '[]');
+    if (!Array.isArray(state.presets)) state.presets = [];
+  } catch { state.presets = []; }
+}
+function savePresets() {
+  try { localStorage.setItem('webp-presets', JSON.stringify(state.presets)); } catch {}
+}
+
+function renderPresets() {
+  const list = $('presets-list');
+  if (state.presets.length === 0) {
+    list.innerHTML = '<div class="preset-empty">Sin presets guardados</div>';
+    return;
+  }
+  list.innerHTML = state.presets.map((p, i) => `
+    <div class="preset-item" data-i="${i}">
+      <div class="preset-name">${escapeHtml(p.name)}</div>
+      <button class="preset-remove" data-i="${i}" aria-label="Eliminar">×</button>
+    </div>`).join('');
+
+  list.querySelectorAll('.preset-item').forEach(el => {
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('.preset-remove')) return;
+      applyPreset(state.presets[+el.dataset.i]);
+    });
+  });
+  list.querySelectorAll('.preset-remove').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.presets.splice(+btn.dataset.i, 1);
+      savePresets();
+      renderPresets();
+    });
+  });
+}
+
+function mergeParams(p) {
+  return {
+    mode: p?.mode === 'lossless' ? 'lossless' : 'lossy',
+    method: p?.method ?? DEFAULT_PARAMS.method,
+    scale: p?.scale ?? DEFAULT_PARAMS.scale,
+    lossy: { ...DEFAULT_PARAMS.lossy, ...(p?.lossy || {}) },
+    lossless: { ...DEFAULT_PARAMS.lossless, ...(p?.lossless || {}) },
+  };
+}
+
+function applyPreset(preset) {
+  if (!preset || !preset.params) return;
+  state.params = mergeParams(deepClone(preset.params));
+  syncInputsFromParams();
+  onParamsChanged();
+}
+
+function exportPreset() {
+  try {
+    const data = { name: 'WebP config', app: 'png-to-webp', version: 1, params: state.params };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    triggerDownload(url, 'webp-config.json');
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch (err) {
+    console.error('exportPreset error:', err);
+    alert('No se pudo exportar: ' + (err?.message || err));
+  }
+}
+
+async function importPreset(file) {
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (data && data.params) applyPreset(data);
+    else if (data && (data.lossy || data.lossless)) applyPreset({ params: data });
+    else throw new Error('Formato no reconocido');
+  } catch (err) {
+    alert('JSON inválido: ' + (err?.message || err));
+  }
+}
+
+/* ───────── ÚLTIMOS PARAMS ───────── */
+function saveLastParams() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem('webp-last-params', JSON.stringify(state.params)); } catch {}
+  }, 500);
+}
+function loadLastParams() {
+  try {
+    const s = localStorage.getItem('webp-last-params');
+    if (!s) return;
+    const p = JSON.parse(s);
+    if (p && typeof p === 'object') {
+      state.params = mergeParams(p);
+    }
+  } catch {}
+}
+
+/* ───────── ZIP (sin dependencias, memoria eficiente, progreso real) ───────── */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let j = 0; j < 8; j++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(data) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < data.length; i++) {
+    c = CRC_TABLE[(c ^ data[i]) & 0xFF] ^ (c >>> 8);
+  }
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function toWebpFilename(originalName) {
+  const base = originalName.replace(/\.[^.]+$/, '') || 'imagen';
+  return base + '.webp';
+}
+
+function uniqueFilename(name, used) {
+  if (!used.has(name)) {
+    used.add(name);
+    return name;
+  }
+  const dot = name.lastIndexOf('.');
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const ext = dot > 0 ? name.slice(dot) : '';
+  let n = 2;
+  while (used.has(`${stem} (${n})${ext}`)) n++;
+  const finalName = `${stem} (${n})${ext}`;
+  used.add(finalName);
+  return finalName;
+}
+
+async function createZipArchive(files, onProgress) {
+  const enc = new TextEncoder();
+  const parts = [];
+  const central = [];
+  const usedNames = new Set();
+  let offset = 0;
+
+  const now = new Date();
+  const time = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+  const date = (((Math.max(1980, now.getFullYear()) - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    const name = uniqueFilename(toWebpFilename(f.name), usedNames);
+    onProgress?.(i, files.length, name);
+    await nextFrame();
+
+    const data = new Uint8Array(await f.result.blob.arrayBuffer());
+    const nameBytes = enc.encode(name);
+    const crc = crc32(data);
+
+    const local = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true); // UTF-8
+    lv.setUint16(8, 0, true);      // STORE
+    lv.setUint16(10, time, true);
+    lv.setUint16(12, date, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    local.set(nameBytes, 30);
+
+    parts.push(local, data);
+
+    const cd = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(cd.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, time, true);
+    cv.setUint16(14, date, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    cd.set(nameBytes, 46);
+
+    central.push(cd);
+    offset += 30 + nameBytes.length + data.length;
+    onProgress?.(i + 1, files.length, name);
+  }
+
+  const cdSize = central.reduce((s, c) => s + c.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  return new Blob([...parts, ...central, eocd], { type: 'application/zip' });
+}
+
+/* ───────── DESCARGA DIRECTA (SIN COMPARTIR) ───────── */
+function triggerDownload(url, filename) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => a.remove(), 200);
+}
+
+async function download() {
+  if (state.isDownloading || state.files.length === 0) return;
+
+  state.isDownloading = true;
+  const btn = $('btn-download');
+  btn.disabled = true;
+  btn.textContent = 'Preparando…';
+
+  try {
+    // Si hay cambios pendientes o codificación activa, esperar con pantalla de carga real
+    const needsWait = !!pendingTimer || state.isEncoding || state.encodingQueue.length > 0 ||
+      state.files.some(f => f.status === 'pending' || f.status === 'encoding');
+
+    if (needsWait) {
+      loadingUI.show('encode', 'Aplicando configuración', 'Procesando imágenes…', state.batchDone, Math.max(1, state.files.length), 0);
+      await waitForEncodingDone();
+    }
+
+    const done = state.files.filter(f => f.status === 'done' && f.result);
+    if (done.length === 0) {
+      throw new Error('No hay imágenes WebP listas para descargar');
+    }
+
+    if (state.files.length === 1 && done.length === 1) {
+      const filename = toWebpFilename(done[0].name);
+      loadingUI.hide();
+      triggerDownload(done[0].result.url, filename);
+    } else {
+      loadingUI.show('zip', 'Empaquetando ZIP', 'Iniciando…', 0, done.length, 0);
+      const zipBlob = await createZipArchive(done, (completed, total, name) => {
+        loadingUI.update('Empaquetando ZIP', name, completed, total);
+      });
+      const zipName = `webp-images-${new Date().toISOString().slice(0, 10)}.zip`;
+      loadingUI.update('Descargando ZIP', zipName, done.length, done.length);
+      await nextFrame();
+
+      const url = URL.createObjectURL(zipBlob);
+      triggerDownload(url, zipName);
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      await new Promise(r => setTimeout(r, 350));
+      loadingUI.hide('zip');
+    }
+  } catch (err) {
+    loadingUI.hide();
+    console.error('Download error:', err);
+    alert('No se pudo descargar: ' + (err?.message || err));
+  } finally {
+    state.isDownloading = false;
+    updateActionBar();
+  }
+}
+
+/* ───────── EVENTOS ───────── */
+function wireEvents() {
+  $('file').addEventListener('change', (e) => {
+    if (e.target.files.length > 0) addFiles(e.target.files);
+    e.target.value = '';
+  });
+
+  const dz = $('dropzone');
+  dz.addEventListener('click', () => $('file').click());
+  dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+  dz.addEventListener('drop', (e) => {
+    e.preventDefault(); dz.classList.remove('over');
+    if (e.dataTransfer.files.length > 0) addFiles(e.dataTransfer.files);
+  });
+
+  document.querySelectorAll('#mode-toggle button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.params.mode = btn.dataset.mode;
+      syncInputsFromParams();
+      onParamsChanged();
+    });
+  });
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const name = tab.dataset.tab;
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+    });
+  });
+
+  bindRange('in-quality', 'val-quality', v => { state.params.lossy.quality = v; });
+  bindRange('in-alpha', 'val-alpha', v => { state.params.lossy.alpha_quality = v; });
+  bindRange('in-nl', 'val-nl', v => { state.params.lossless.quality = v; });
+  bindRange('in-method', 'val-method', v => { state.params.method = v; });
+  bindRange('in-sns', 'val-sns', v => { state.params.lossy.sns_strength = v; });
+  bindRange('in-filter', 'val-filter', v => { state.params.lossy.filter_strength = v; });
+  bindRange('in-sharp', 'val-sharp', v => { state.params.lossy.filter_sharpness = v; });
+  bindRange('in-seg', 'val-seg', v => { state.params.lossy.segments = v; });
+  bindRange('in-pass', 'val-pass', v => { state.params.lossy.pass = v; });
+
+  bindCheck('in-exact', v => { state.params.lossless.exact = v; });
+  bindCheck('in-sharpyuv', v => { state.params.lossy.use_sharp_yuv = v; });
+  bindCheck('in-autofilter', v => { state.params.lossy.autofilter = v; });
+
+  $('in-scale').addEventListener('input', () => {
+    const pct = +$('in-scale').value;
+    state.params.scale = pct;
+    $('val-scale').textContent = pct + '%';
+    syncWidthInput();
+    onParamsChanged();
+  });
+
+  $('in-width').addEventListener('input', () => {
+    const file = state.files.find(f => f.id === state.selectedId);
+    if (!file) return;
+    const w = +$('in-width').value;
+    if (!w || w < 1) return;
+    const pct = Math.max(5, Math.min(100, Math.round(w / file.origWidth * 100)));
+    state.params.scale = pct;
+    $('in-scale').value = pct;
+    $('val-scale').textContent = pct + '%';
+    onParamsChanged();
+  });
+
+  $('preview').addEventListener('click', () => {
+    const file = state.files.find(f => f.id === state.selectedId);
+    if (!file || !file.result) return;
+    showingOriginal = !showingOriginal;
+    updatePreviewForFile(file);
+  });
+
+  $('btn-download').addEventListener('click', download);
+
+  $('btn-save-preset').addEventListener('click', () => {
+    const name = prompt('Nombre del preset:', 'Preset ' + (state.presets.length + 1));
+    if (!name || !name.trim()) return;
+    state.presets.push({ name: name.trim(), params: deepClone(state.params) });
+    savePresets();
+    renderPresets();
+  });
+
+  $('btn-export').addEventListener('click', exportPreset);
+
+  $('btn-import').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', (e) => {
+    if (e.target.files[0]) importPreset(e.target.files[0]);
+    e.target.value = '';
+  });
+}
+
+function bindRange(inputId, valueId, setter) {
+  const input = $(inputId), val = $(valueId);
+  input.addEventListener('input', () => {
+    const v = +input.value;
+    val.textContent = v;
+    setter(v);
+    onParamsChanged();
+  });
+}
+
+function bindCheck(id, setter) {
+  $(id).addEventListener('change', (e) => {
+    setter(e.target.checked ? 1 : 0);
+    onParamsChanged();
+  });
+}
+
+/* ───────── UTILS ───────── */
+function formatBytes(b) {
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+}
+function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ───────── INIT ───────── */
+loadLastParams();
+loadPresets();
+renderPresets();
+syncInputsFromParams();
+initWorker();
+wireEvents();
+
+setTimeout(() => { if (!state.encoderReady) enableFallbackMode(); }, 6000);
+</script>
+</body>
+</html>
