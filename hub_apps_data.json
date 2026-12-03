@@ -63,6 +63,22 @@
       "storageKeys": [],
       "indexedDBs": [],
       "cachePrefix": "03app_"
+    },
+    {
+      "id": "04App",
+      "name": "PNG > WEBP",
+      "description": "De png a webp con compresión avanzada",
+      "folder": "Hub/04App",
+      "entry": "index.html",
+      "icon": "assets/Pw.webp",
+      "category": "Productividad",
+      "version": "1.0",
+      "badge": "Box",
+      "storagePrefix": "apphub_04app_",
+      "storageKeys": [],
+      "indexedDBs": [],
+      "cachePrefix": "04app_"
     }
+    
   ]
 }
