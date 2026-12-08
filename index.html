@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-title" content="Box20">
 <title>Box20</title>
 <link rel="manifest" href="./Worker/manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="./Worker/pwa-icon-192.png">
-<link rel="apple-touch-icon" href="./Worker/pwa-icon-192.png">
+<link rel="icon" type="image/webp" sizes="192x192" href="./Worker/pwa-icon-192.webp">
+<link rel="apple-touch-icon" href="./Worker/pwa-icon-192.webp">
 <style>
 :root{
   --bg:#0d0d0f;
@@ -37,6 +37,8 @@ html,body{
   margin:0;padding:0;
   background:var(--bg);color:var(--text);
   font-family:var(--sans);min-height:100vh;
+  overscroll-behavior-y:contain;
+  touch-action:pan-y;
 }
 button,input{font-family:inherit;color:inherit;}
 
@@ -60,7 +62,8 @@ header.top{
   background:var(--bg-elev-2);border:1px solid var(--line);
   padding:5px 8px;border-radius:var(--r-sm);display:inline-flex;align-items:center;gap:6px;
 }
-.ver-badge .dot{width:6px;height:6px;border-radius:2px;background:var(--ok);}
+.ver-badge .dot{width:6px;height:6px;border-radius:2px;background:var(--ok);transition:background .2s;}
+.ver-badge.offline .dot{background:var(--gold);}
 
 .btn{
   background:var(--bg-elev-3);border:1px solid var(--line);color:var(--text);
@@ -70,7 +73,7 @@ header.top{
 }
 .btn:hover:not(:disabled){border-color:var(--line-hi);background:#2c2c32;}
 .btn:active:not(:disabled){transform:scale(.97);}
-.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn:disabled{opacity:.42;cursor:not-allowed;}
 .btn.primary{background:var(--fire);border-color:var(--fire);color:#1a0a00;font-weight:700;}
 .btn.primary:hover:not(:disabled){filter:brightness(1.07);background:var(--fire);}
 .btn.gold{background:var(--gold);border-color:var(--gold);color:#1d1500;font-weight:700;}
@@ -131,19 +134,20 @@ header.top{
   background:var(--bg-elev);border:1px solid var(--line);border-radius:var(--r);
   padding:11px;display:flex;flex-direction:column;gap:9px;min-width:0;
   cursor:pointer;position:relative;overflow:hidden;
-  transition:transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease;
-  animation:cardIn .24s ease backwards;
-  animation-delay:calc(min(var(--i, 0), 12) * 22ms);
+  transition:transform .16s ease, border-color .16s ease, background .16s ease, opacity .2s ease;
+  animation:cardIn .22s ease backwards;
+  animation-delay:calc(min(var(--i, 0), 10) * 18ms);
 }
 .app-card:hover{
   border-color:var(--fire);background:var(--bg-elev-2);
-  transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.35);
+  transform:translateY(-2px);
 }
 .app-card:active{transform:scale(.98);}
 .app-card.is-open{border-color:rgba(61,214,140,.55);}
+.app-card.offline-uncached{opacity:.48;}
 
 @keyframes cardIn{
-  from{opacity:0;transform:translateY(8px) scale(.98);}
+  from{opacity:0;transform:translateY(6px) scale(.985);}
   to{opacity:1;transform:none;}
 }
 
@@ -205,25 +209,29 @@ header.top{
 
 /* ===== Modales y Controles Personalizados ===== */
 .modal-backdrop{
-  position:fixed;inset:0;background:rgba(0,0,0,.76);backdrop-filter:blur(4px);
+  position:fixed;inset:0;background:rgba(5,5,7,.84);
   display:none;align-items:center;justify-content:center;padding:14px;z-index:50;
+  overscroll-behavior:contain;
 }
 .modal-backdrop.open{display:flex;}
 .modal{
   background:var(--bg-elev);border:1px solid var(--line-hi);border-radius:var(--r);
   width:100%;max-width:520px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;
-  box-shadow:0 18px 46px rgba(0,0,0,.6);
-  animation:modalPop .18s ease;
+  box-shadow:0 18px 46px rgba(0,0,0,.65);
+  animation:modalPop .16s ease;
 }
 @keyframes modalPop{
-  from{opacity:0;transform:scale(.96) translateY(6px);}
+  from{opacity:0;transform:scale(.97) translateY(5px);}
   to{opacity:1;transform:none;}
 }
 .modal-head{
   display:flex;align-items:center;justify-content:space-between;padding:11px 14px;
   background:var(--bg-elev-2);border-bottom:1px solid var(--line-soft);font-weight:700;font-size:13.5px;
 }
-.modal-body{padding:14px;display:flex;flex-direction:column;gap:10px;font-size:12.5px;overflow-y:auto;}
+.modal-body{
+  padding:14px;display:flex;flex-direction:column;gap:10px;font-size:12.5px;
+  overflow-y:auto;overscroll-behavior:contain;
+}
 
 .setting-box{
   display:flex;flex-direction:column;gap:8px;padding:10px 11px;
@@ -250,7 +258,7 @@ header.top{
   width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
   background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);
   padding:8px 10px;font-size:12.5px;font-weight:600;color:var(--text);cursor:pointer;
-  transition:border-color .15s, background .15s;text-align:left;
+  transition:border-color .15s;text-align:left;
 }
 .cselect-btn:hover,.cselect.open .cselect-btn{border-color:var(--fire);}
 .cselect-arrow{font-size:11px;color:var(--text-dim);transition:transform .16s;}
@@ -259,7 +267,7 @@ header.top{
 .cselect-menu{
   display:none;flex-direction:column;gap:3px;margin-top:5px;padding:4px;
   background:var(--bg);border:1px solid var(--line-hi);border-radius:var(--r-sm);
-  max-height:190px;overflow-y:auto;
+  max-height:190px;overflow-y:auto;overscroll-behavior:contain;
 }
 .cselect.open .cselect-menu{display:flex;animation:dockSlide .14s ease;}
 .cselect-opt{
@@ -273,6 +281,11 @@ header.top{
   background:var(--fire-glow);border-color:rgba(255,122,46,.35);color:var(--fire);font-weight:600;
 }
 .cselect-check{font-family:var(--mono);font-size:11px;}
+
+.quota-hint{
+  font-family:var(--mono);font-size:10.5px;color:var(--text-faint);
+  text-align:center;margin-top:-2px;
+}
 
 .kv{
   display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;
@@ -289,7 +302,7 @@ header.top{
 }
 .adv-toggle:hover{border-color:var(--line-hi);color:var(--text);}
 .adv-panel{display:none;flex-direction:column;gap:8px;padding-top:4px;}
-.adv-panel.open{display:flex;animation:cardIn .18s ease;}
+.adv-panel.open{display:flex;animation:cardIn .16s ease;}
 
 .sec-label{
   font-family:var(--mono);font-size:10.5px;font-weight:700;text-transform:uppercase;
@@ -305,11 +318,12 @@ header.top{
 .data-row-title{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .data-row-sub{font-family:var(--mono);font-size:10px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 
-/* ===== Visor Multi-Pestañas con Tirador Discreto ===== */
+/* ===== Visor Multi-Pestañas con Tirador que se desvanece a los 2s ===== */
 .viewer{
   position:fixed;inset:0;background:var(--bg);z-index:60;display:none;
+  overscroll-behavior:contain;
 }
-.viewer.open{display:block;animation:viewerIn .18s ease;}
+.viewer.open{display:block;animation:viewerIn .16s ease;}
 @keyframes viewerIn{from{opacity:0;}to{opacity:1;}}
 
 .viewer-frames{width:100%;height:100%;position:relative;}
@@ -324,14 +338,15 @@ header.top{
 }
 .viewer-handle{
   pointer-events:auto;
-  background:transparent;border:none;padding:4px 18px 10px;cursor:pointer;
+  background:transparent;border:none;padding:4px 20px 12px;cursor:pointer;
   display:flex;align-items:center;justify-content:center;
-  opacity:.32;transition:opacity .2s;
+  opacity:.38;transition:opacity .45s ease;
 }
-.viewer-handle:hover,.viewer-handle:focus-visible{opacity:.9;}
+.viewer-handle.faded{opacity:0;}
+.viewer-handle:hover,.viewer-handle:focus-visible{opacity:.9;transition:opacity .15s ease;}
 .viewer-handle-bar{
-  width:36px;height:4px;border-radius:2px;
-  background:rgba(235,235,240,.72);
+  width:38px;height:4px;border-radius:2px;
+  background:rgba(235,235,240,.75);
   box-shadow:0 1px 4px rgba(0,0,0,.65);
 }
 .viewer-dock.expanded .viewer-handle{display:none;}
@@ -339,16 +354,16 @@ header.top{
 .viewer-bar{
   pointer-events:auto;display:none;align-items:center;gap:6px;
   margin-top:6px;padding:6px 8px;
-  background:rgba(21,21,24,.95);backdrop-filter:blur(10px);
+  background:rgba(21,21,24,.97);
   border:1px solid var(--line-hi);border-radius:var(--r);
-  box-shadow:0 10px 30px rgba(0,0,0,.65);
+  box-shadow:0 10px 30px rgba(0,0,0,.7);
   max-width:95vw;
 }
-.viewer-dock.expanded .viewer-bar{display:flex;animation:dockSlide .16s ease;}
+.viewer-dock.expanded .viewer-bar{display:flex;animation:dockSlide .14s ease;}
 @keyframes dockSlide{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
 
 .viewer-tabs{
-  display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:54vw;
+  display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:46vw;
 }
 .viewer-tabs::-webkit-scrollbar{display:none;}
 .v-tab{
@@ -359,7 +374,7 @@ header.top{
 }
 .v-tab:hover{color:var(--text);border-color:var(--line-hi);}
 .v-tab.active{background:var(--bg-elev-3);border-color:var(--fire);color:var(--text);font-weight:600;}
-.v-tab-name{max-width:110px;overflow:hidden;text-overflow:ellipsis;}
+.v-tab-name{max-width:105px;overflow:hidden;text-overflow:ellipsis;}
 .v-tab-close{
   background:transparent;border:none;color:var(--text-faint);cursor:pointer;
   padding:0 2px;font-size:12px;line-height:1;border-radius:2px;
@@ -378,7 +393,7 @@ header.top{
 <div id="hub">
   <header class="top">
     <div class="brand">
-      <img src="./Worker/pwa-icon-192.png" alt="Box20">
+      <img src="./Worker/pwa-icon-192.webp" alt="Box20">
       <div>
         <h1 id="hubTitle">Box<span class="accent-20">20</span></h1>
         <p id="hubSubtitle">Cargando configuración…</p>
@@ -386,7 +401,7 @@ header.top{
     </div>
     <div class="top-actions">
       <button class="btn sm running-btn" id="runningTabsBtn" type="button">Abiertas (0)</button>
-      <span class="ver-badge"><span class="dot"></span><span id="verText">v—</span></span>
+      <span class="ver-badge" id="verBadge"><span class="dot"></span><span id="verText">v—</span></span>
       <button class="btn gold sm" id="installPwaBtn" type="button" style="display:none;">Instalar PWA</button>
       <button class="btn sm" id="openSettingsBtn" type="button">Ajustes</button>
     </div>
@@ -402,7 +417,7 @@ header.top{
   <div class="sub-bar" id="subChips"></div>
 
   <main class="apps-grid" id="appsGrid">
-    <div class="empty">Cargando aplicaciones desde <code>hub_apps_data.json</code>…</div>
+    <div class="empty">Cargando aplicaciones…</div>
   </main>
 </div>
 
@@ -435,8 +450,9 @@ header.top{
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn primary" id="clearCacheBtn" type="button" style="flex:1;">Limpiar caché del Hub</button>
-        <button class="btn" id="checkUpdatesBtn" type="button" style="flex:1;">Buscar nuevas apps</button>
+        <button class="btn" id="checkUpdatesBtn" type="button" style="flex:1;">Buscar actualizaciones</button>
       </div>
+      <div class="quota-hint" id="refreshQuotaText">Refrescos disponibles: 2/2</div>
 
       <button class="adv-toggle" id="advToggleBtn" type="button">
         <span>Ajustes avanzados y datos</span>
@@ -444,8 +460,16 @@ header.top{
       </button>
 
       <div class="adv-panel" id="advPanel">
+        <div class="setting-box">
+          <span class="setting-label">Rendimiento en pestañas abiertas</span>
+          <div class="seg-group" id="tabLimitSeg">
+            <button class="seg-opt" type="button" data-limit="4">Multi-pestaña (4)</button>
+            <button class="seg-opt" type="button" data-limit="1">Ahorro RAM (1)</button>
+          </div>
+        </div>
+
         <div class="kv"><span>Versión de Box20</span><b id="infoVersion">—</b></div>
-        <div class="kv"><span>Build / Caché</span><b id="infoCache">—</b></div>
+        <div class="kv"><span>Build / Catálogo</span><b id="infoCache">—</b></div>
         <div class="kv"><span>Apps registradas</span><b id="infoCount">0</b></div>
 
         <div class="sec-label">
@@ -466,13 +490,14 @@ header.top{
 <!-- Visor Multi-Pestañas -->
 <div class="viewer" id="appViewer">
   <div class="viewer-dock" id="viewerDock">
-    <button class="viewer-handle" id="viewerHandle" type="button" title="Mostrar barra de pestañas" aria-label="Mostrar barra de Box20">
+    <button class="viewer-handle" id="viewerHandle" type="button" title="Mostrar barra" aria-label="Mostrar barra de Box20">
       <span class="viewer-handle-bar"></span>
     </button>
     <div class="viewer-bar">
       <button class="btn primary sm" id="viewerHomeBtn" type="button">← Box20</button>
       <div class="viewer-tabs" id="viewerTabsStrip"></div>
-      <button class="btn sm" id="viewerReloadBtn" type="button" title="Recargar pestaña actual">↻</button>
+      <button class="btn sm" id="viewerReloadBtn" type="button" title="Recargar pestaña">↻</button>
+      <button class="btn sm" id="viewerFullscreenBtn" type="button" title="Pantalla completa">⛶</button>
       <a class="btn sm" id="viewerExternalBtn" target="_blank" rel="noopener" title="Abrir fuera">↗</a>
       <button class="btn sm" id="viewerCollapseBtn" type="button" title="Ocultar barra">▲</button>
     </div>
@@ -485,6 +510,10 @@ header.top{
 <script>
 const $ = (id) => document.getElementById(id);
 const PREF_KEY = 'apphub_prefs_v1';
+const CACHE_META_KEY = 'box20_cache_meta_v1';
+const RATE_KEY = 'box20_refresh_log_v1';
+const RATE_MAX = 2;
+const RATE_WINDOW = 60000;
 const SEC_ALL = '__ALL__';
 const SUB_ALL = '__ALL__';
 
@@ -494,9 +523,13 @@ let appsData = [];
 let activeSection = '';
 let activeSubsection = SUB_ALL;
 let deferredPrompt = null;
+let isOfflineMode = !navigator.onLine;
+let cachedFolderSet = new Set();
 
 let openTabs = [];
 let activeTabId = null;
+let handleFadeTimer = null;
+let quotaInterval = null;
 
 function esc(s){
   return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -524,7 +557,7 @@ function showToast(msg){
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => t.classList.remove('show'), 2500);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 2600);
 }
 
 function getPrefs(){
@@ -532,10 +565,11 @@ function getPrefs(){
     const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
     return {
       launchMode: p.launchMode || 'internal',
-      defaultSection: p.defaultSection || '__AUTO__'
+      defaultSection: p.defaultSection || '__AUTO__',
+      tabLimit: Number(p.tabLimit) === 1 ? 1 : 4
     };
   } catch {
-    return { launchMode: 'internal', defaultSection: '__AUTO__' };
+    return { launchMode: 'internal', defaultSection: '__AUTO__', tabLimit: 4 };
   }
 }
 function savePrefs(patch){
@@ -543,7 +577,108 @@ function savePrefs(patch){
   try { localStorage.setItem(PREF_KEY, JSON.stringify(next)); } catch {}
 }
 
-/* ---------- PWA Service Worker ---------- */
+function loadCacheMeta(){
+  try {
+    const m = JSON.parse(localStorage.getItem(CACHE_META_KEY) || '{}');
+    return {
+      version: m.version || '',
+      build: m.build ?? '',
+      catalogBuild: m.catalogBuild ?? '',
+      appVersions: (m.appVersions && typeof m.appVersions === 'object') ? m.appVersions : {},
+      lastCatalog: m.lastCatalog || null,
+      lastVersionObj: m.lastVersionObj || null
+    };
+  } catch {
+    return { version:'', build:'', catalogBuild:'', appVersions:{}, lastCatalog:null, lastVersionObj:null };
+  }
+}
+function saveCacheMeta(meta){
+  try { localStorage.setItem(CACHE_META_KEY, JSON.stringify(meta)); } catch {}
+}
+
+/* ---------- Limitador de Refrescos (2 cada 60s) ---------- */
+function getRefreshStatus(){
+  const now = Date.now();
+  let log = [];
+  try { log = JSON.parse(localStorage.getItem(RATE_KEY) || '[]'); } catch {}
+  const recent = Array.isArray(log) ? log.filter(ts => typeof ts === 'number' && (now - ts) < RATE_WINDOW) : [];
+  if (recent.length !== log.length) {
+    try { localStorage.setItem(RATE_KEY, JSON.stringify(recent)); } catch {}
+  }
+  const remaining = Math.max(0, RATE_MAX - recent.length);
+  const waitSec = remaining === 0 && recent.length
+    ? Math.max(1, Math.ceil((RATE_WINDOW - (now - recent[0])) / 1000))
+    : 0;
+  return { remaining, used: recent.length, waitSec, recent };
+}
+
+function recordRefresh(){
+  const st = getRefreshStatus();
+  st.recent.push(Date.now());
+  try { localStorage.setItem(RATE_KEY, JSON.stringify(st.recent)); } catch {}
+  updateRefreshQuotaUI();
+}
+
+function updateRefreshQuotaUI(){
+  const st = getRefreshStatus();
+  const btn = $('checkUpdatesBtn');
+  const netLabel = isOfflineMode ? 'Sin conexión (Offline)' : 'En línea';
+  if (st.remaining === 0) {
+    btn.disabled = true;
+    btn.textContent = `Espera ${st.waitSec}s`;
+    $('refreshQuotaText').textContent = `Límite de refresco (2/60s) · ${netLabel}`;
+  } else {
+    btn.disabled = false;
+    btn.textContent = 'Buscar actualizaciones';
+    $('refreshQuotaText').textContent = `Refrescos: ${st.remaining}/${RATE_MAX} disponibles · ${netLabel}`;
+  }
+}
+
+/* ---------- Service Worker Bridge ---------- */
+function postSW(msg){
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    navigator.serviceWorker.controller.postMessage(msg);
+  }
+}
+
+function askSW(msg, timeoutMs = 1500){
+  return new Promise((resolve) => {
+    if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) {
+      return resolve(null);
+    }
+    const ch = new MessageChannel();
+    const timer = setTimeout(() => resolve(null), timeoutMs);
+    ch.port1.onmessage = (e) => { clearTimeout(timer); resolve(e.data); };
+    try {
+      navigator.serviceWorker.controller.postMessage(msg, [ch.port2]);
+    } catch {
+      clearTimeout(timer);
+      resolve(null);
+    }
+  });
+}
+
+async function syncOfflineCachedState(){
+  const res = await askSW({ type: 'GET_CACHED_APPS' }, 600);
+  if (res && Array.isArray(res.folders)) {
+    cachedFolderSet = new Set(res.folders);
+    return;
+  }
+  if ('caches' in window) {
+    try {
+      const keys = await caches.keys();
+      const set = new Set();
+      appsData.forEach(a => {
+        const folder = (a.folder || '').replace(/^\/+|\/+$/g, '');
+        if (!folder) return;
+        const idL = (a.id || '').toLowerCase();
+        if (keys.some(k => k.toLowerCase().includes(idL))) set.add(folder);
+      });
+      cachedFolderSet = set;
+    } catch {}
+  }
+}
+
 async function registerPWA(){
   if (!('serviceWorker' in navigator)) return;
   try {
@@ -593,45 +728,148 @@ function resolveDefaultSection(){
   return sections[0];
 }
 
-/* ---------- Load Data ---------- */
-async function loadHubData(manual = false){
-  try {
-    const bust = Date.now();
-    const verRes = await fetch(`./hub_version.json?t=${bust}`, { cache: 'no-store' });
-    if (verRes.ok) {
-      hubVersion = await verRes.json();
-      const prevVer = localStorage.getItem('apphub_last_ver');
-      const curVer = `${hubVersion.version}-${hubVersion.build}`;
-      if (prevVer && prevVer !== curVer) showToast(`Box20 actualizado a v${hubVersion.version} (build ${hubVersion.build})`);
-      localStorage.setItem('apphub_last_ver', curVer);
-    }
+function applyCatalog(cfg, verObj, isStartup){
+  rawConfig = cfg || {};
+  hubVersion = verObj || hubVersion;
+  setBrandTitle(rawConfig.hubTitle);
+  $('hubSubtitle').textContent = rawConfig.hubSubtitle || 'Aplicaciones HTML';
+  appsData = Array.isArray(rawConfig.apps) ? rawConfig.apps : [];
 
-    const vTag = hubVersion ? `${hubVersion.version}.${hubVersion.build}` : bust;
-    const dataRes = await fetch(`./hub_apps_data.json?v=${encodeURIComponent(vTag)}&t=${bust}`, { cache: 'no-store' });
-    if (!dataRes.ok) throw new Error('No se pudo leer hub_apps_data.json');
-    rawConfig = await dataRes.json();
-
-    setBrandTitle(rawConfig.hubTitle);
-    $('hubSubtitle').textContent = rawConfig.hubSubtitle || 'Aplicaciones HTML';
-    appsData = Array.isArray(rawConfig.apps) ? rawConfig.apps : [];
-
-    if (!manual || !activeSection) {
-      activeSection = resolveDefaultSection();
-      activeSubsection = SUB_ALL;
-    } else if (activeSection !== SEC_ALL && !getSectionsList().includes(activeSection)) {
-      activeSection = resolveDefaultSection();
-      activeSubsection = SUB_ALL;
-    }
-
-    updateMetaUI();
-    renderSectionChips();
-    renderSubChips();
-    renderApps();
-    if (manual) showToast(`Sincronizado: ${appsData.length} apps.`);
-  } catch (err) {
-    console.error(err);
-    $('appsGrid').innerHTML = `<div class="empty">Error cargando configuración: ${esc(err.message)}.</div>`;
+  if (isStartup || !activeSection) {
+    activeSection = resolveDefaultSection();
+    activeSubsection = SUB_ALL;
+  } else if (activeSection !== SEC_ALL && !getSectionsList().includes(activeSection)) {
+    activeSection = resolveDefaultSection();
+    activeSubsection = SUB_ALL;
   }
+  updateMetaUI();
+  renderSectionChips();
+  renderSubChips();
+  renderApps();
+}
+
+/* ---------- Actualización Quirúrgica por App ---------- */
+async function checkUpdatesSmart(manual = false){
+  if (manual) {
+    const st = getRefreshStatus();
+    if (st.remaining <= 0) {
+      showToast(`Límite alcanzado. Espera ${st.waitSec}s.`);
+      updateRefreshQuotaUI();
+      return;
+    }
+    recordRefresh();
+  }
+
+  const meta = loadCacheMeta();
+
+  if (!navigator.onLine) {
+    isOfflineMode = true;
+    await syncOfflineCachedState();
+    updateMetaUI();
+    renderApps();
+    if (manual) showToast('Sin conexión. Usando versión guardada.');
+    return;
+  }
+
+  try {
+    // 1) Revalidar hub_version.json (ETag / 304)
+    const verRes = await fetch('./hub_version.json', { cache: 'no-cache' });
+    if (!verRes.ok) throw new Error('No se pudo leer hub_version.json');
+    const ver = await verRes.json();
+    isOfflineMode = false;
+
+    const newBuild = String(ver.build ?? '');
+    const newCatBuild = String(ver.catalogBuild ?? ver.build ?? ver.version ?? '');
+    const hubChanged = meta.build !== '' && meta.build !== newBuild;
+
+    hubVersion = ver;
+    meta.lastVersionObj = ver;
+
+    if (hubChanged) {
+      await askSW({ type: 'REFRESH_HUB_SHELL', build: newBuild });
+      if ('serviceWorker' in navigator) {
+        (await navigator.serviceWorker.getRegistration())?.update();
+      }
+      showToast(`Box20 actualizado a v${ver.version} (b${newBuild})`);
+    }
+
+    // 2) Revalidar hub_apps_data.json directamente con ETag/304 (0 bytes si no cambió)
+    const dataRes = await fetch('./hub_apps_data.json', { cache: 'no-cache' });
+    if (!dataRes.ok) throw new Error('No se pudo leer hub_apps_data.json');
+    const cfg = await dataRes.json();
+
+    const prevSig = meta.lastCatalog ? JSON.stringify(meta.lastCatalog) : '';
+    const nextSig = JSON.stringify(cfg);
+    const catalogChanged = prevSig !== nextSig;
+
+    // 3) Comparar la "version" individual de cada app en hub_apps_data.json
+    const nextAppVersions = {};
+    const updatedApps = [];
+    const newList = Array.isArray(cfg.apps) ? cfg.apps : [];
+
+    for (const app of newList) {
+      const appVer = String(app.version ?? '1.0');
+      nextAppVersions[app.id] = appVer;
+      const oldVer = meta.appVersions[app.id];
+
+      if (oldVer && oldVer !== appVer) {
+        updatedApps.push(app);
+        const folder = (app.folder || '').replace(/^\/+|\/+$/g, '');
+        // Esperar confirmación del borrado solo de ESTA app antes de recargar
+        await askSW({ type: 'PURGE_APP_CACHE', appId: app.id, folder, version: appVer });
+        cachedFolderSet.delete(folder);
+
+        const tab = openTabs.find(t => t.id === app.id);
+        if (tab) {
+          tab.app = app;
+          tab.url = buildAppUrl(app);
+          tab.frameEl.src = tab.url;
+        }
+      }
+    }
+
+    meta.version = ver.version || '';
+    meta.build = newBuild;
+    meta.catalogBuild = newCatBuild;
+    meta.appVersions = nextAppVersions;
+    meta.lastCatalog = cfg;
+    saveCacheMeta(meta);
+
+    if (catalogChanged || !appsData.length) {
+      applyCatalog(cfg, ver, !appsData.length);
+    } else {
+      updateMetaUI();
+    }
+    await syncOfflineCachedState();
+    if (catalogChanged) renderApps();
+
+    if (updatedApps.length) {
+      showToast(`Actualizadas (${updatedApps.length}): ${updatedApps.map(a => a.name).join(', ')}`);
+    } else if (manual && !hubChanged && !catalogChanged) {
+      showToast('Todas las apps están al día.');
+    } else if (manual && catalogChanged) {
+      showToast(`Catálogo sincronizado (${newList.length} apps).`);
+    }
+  } catch (err) {
+    isOfflineMode = true;
+    await syncOfflineCachedState();
+    updateMetaUI();
+    renderApps();
+    if (manual) showToast('Sin conexión o error de red. Modo offline activo.');
+  }
+}
+
+async function initHub(){
+  const meta = loadCacheMeta();
+  if (meta.lastCatalog) {
+    // Si ya hay datos locales, arranca al instante sin gastar red ni saltarse el límite
+    applyCatalog(meta.lastCatalog, meta.lastVersionObj, true);
+    await syncOfflineCachedState();
+    renderApps();
+    return;
+  }
+  // Primera carga absoluta sin caché previa
+  await checkUpdatesSmart(false);
 }
 
 /* ---------- Custom Dropdown & Segmented Controls ---------- */
@@ -668,20 +906,30 @@ function renderSectionDropdown(){
   });
 }
 
-function renderLaunchSegmented(){
-  const mode = getPrefs().launchMode;
+function renderSegmentedControls(){
+  const prefs = getPrefs();
   [...$('launchSeg').querySelectorAll('.seg-opt')].forEach(b => {
-    b.classList.toggle('active', b.dataset.mode === mode);
+    b.classList.toggle('active', b.dataset.mode === prefs.launchMode);
+  });
+  [...$('tabLimitSeg').querySelectorAll('.seg-opt')].forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.limit) === prefs.tabLimit);
   });
 }
 
 function updateMetaUI(){
-  $('verText').textContent = hubVersion ? `v${hubVersion.version} · b${hubVersion.build}` : 'v1.0';
+  const vb = $('verBadge');
+  vb.classList.toggle('offline', isOfflineMode);
+  $('verText').textContent = isOfflineMode
+    ? 'Offline'
+    : (hubVersion ? `v${hubVersion.version} · b${hubVersion.build}` : 'v1.0');
+
   $('infoVersion').textContent = hubVersion ? `${hubVersion.version} (${hubVersion.notes || ''})` : '—';
-  $('infoCache').textContent = hubVersion ? (hubVersion.cacheName || `build ${hubVersion.build}`) : '—';
+  const catB = hubVersion?.catalogBuild ?? hubVersion?.build ?? '—';
+  $('infoCache').textContent = hubVersion ? `b${hubVersion.build} · cat ${catB}` : '—';
   $('infoCount').textContent = String(appsData.length);
-  renderLaunchSegmented();
+  renderSegmentedControls();
   renderSectionDropdown();
+  updateRefreshQuotaUI();
 }
 
 function renderSectionChips(){
@@ -766,14 +1014,17 @@ function renderApps(){
     const url = buildAppUrl(app);
     const badge = cleanBadge(app.badge);
     const sub = getAppSubsection(app);
+    const folder = (app.folder || '').replace(/^\/+|\/+$/g, '');
     const isOpen = openTabs.some(t => t.id === app.id);
+    const isUncachedOffline = isOfflineMode && cachedFolderSet.size > 0 && !cachedFolderSet.has(folder) && !isOpen;
 
     const card = document.createElement('article');
-    card.className = 'app-card' + (isOpen ? ' is-open' : '');
+    card.className = 'app-card' + (isOpen ? ' is-open' : '') + (isUncachedOffline ? ' offline-uncached' : '');
+    card.dataset.appId = app.id;
     card.style.setProperty('--i', idx);
     card.innerHTML = `
       <div class="app-head">
-        <img class="app-icon" src="./${esc(app.icon || 'assets/icono1.png')}" alt="">
+        <img class="app-icon" src="./${esc(app.icon || 'assets/icono1.webp')}" alt="" loading="lazy" decoding="async">
         <div class="app-meta">
           <h2 class="app-title">${esc(app.name || app.id)}</h2>
           <div class="app-sub">
@@ -785,13 +1036,40 @@ function renderApps(){
       </div>
       <p class="app-desc">${esc(app.description || 'Sin descripción.')}</p>
       <div class="app-foot">
-        <span class="app-path">${esc(app.folder || '')}</span>
+        <span class="app-path">${isUncachedOffline ? 'Sin caché offline' : esc(app.folder || '')}</span>
         <span class="app-go">${isOpen ? 'Volver →' : 'Abrir →'}</span>
       </div>
     `;
     card.onclick = () => launchApp(app, url);
     grid.appendChild(card);
   });
+}
+
+/* ---------- Tirador con Desvanecimiento a los 2s ---------- */
+function scheduleHandleFade(){
+  clearTimeout(handleFadeTimer);
+  const h = $('viewerHandle');
+  h.classList.remove('faded');
+  if (!$('viewerDock').classList.contains('expanded') && $('appViewer').classList.contains('open')) {
+    handleFadeTimer = setTimeout(() => {
+      h.classList.add('faded');
+    }, 2000);
+  }
+}
+
+function enterViewer(){
+  $('hub').style.display = 'none';
+  $('viewerDock').classList.remove('expanded');
+  $('appViewer').classList.add('open');
+  scheduleHandleFade();
+}
+
+function exitViewer(){
+  if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  clearTimeout(handleFadeTimer);
+  $('appViewer').classList.remove('open');
+  $('viewerDock').classList.remove('expanded');
+  $('hub').style.display = 'block';
 }
 
 /* ---------- Multi-Tab App Viewer ---------- */
@@ -803,6 +1081,13 @@ function launchApp(app, url){
 
   let tab = openTabs.find(t => t.id === app.id);
   if (!tab) {
+    const limit = getPrefs().tabLimit;
+    while (openTabs.length >= limit) {
+      const oldest = openTabs.shift();
+      oldest.frameEl.remove();
+      syncSingleCardState(oldest.id);
+      if (limit > 1) showToast(`Pestaña "${oldest.app.name}" cerrada (máx. ${limit}).`);
+    }
     const frameEl = document.createElement('iframe');
     frameEl.className = 'viewer-frame';
     frameEl.title = app.name || app.id;
@@ -810,12 +1095,14 @@ function launchApp(app, url){
     $('viewerFrames').appendChild(frameEl);
     tab = { id: app.id, app, url, frameEl };
     openTabs.push(tab);
+
+    const folder = (app.folder || '').replace(/^\/+|\/+$/g, '');
+    if (folder) cachedFolderSet.add(folder);
   }
 
   activateTab(tab.id);
-  $('viewerDock').classList.remove('expanded');
-  $('appViewer').classList.add('open');
-  updateRunningUI();
+  enterViewer();
+  updateRunningUI(app.id);
 }
 
 function activateTab(tabId){
@@ -838,15 +1125,14 @@ function closeTab(tabId){
 
   if (!openTabs.length) {
     activeTabId = null;
-    $('appViewer').classList.remove('open');
-    $('viewerDock').classList.remove('expanded');
+    exitViewer();
   } else if (activeTabId === tabId) {
     const next = openTabs[Math.min(idx, openTabs.length - 1)];
     activateTab(next.id);
   } else {
     renderViewerTabs();
   }
-  updateRunningUI();
+  updateRunningUI(tabId);
 }
 
 function renderViewerTabs(){
@@ -871,7 +1157,27 @@ function renderViewerTabs(){
   });
 }
 
-function updateRunningUI(){
+function syncSingleCardState(appId){
+  if (!appId) return;
+  const card = $('appsGrid').querySelector(`.app-card[data-app-id="${CSS.escape(appId)}"]`);
+  if (!card) return;
+  const isOpen = openTabs.some(t => t.id === appId);
+  card.classList.toggle('is-open', isOpen);
+  const sub = card.querySelector('.app-sub');
+  const existingLive = sub?.querySelector('.tag-live');
+  if (isOpen && !existingLive && sub) {
+    const span = document.createElement('span');
+    span.className = 'tag-live';
+    span.textContent = 'ABIERTA';
+    sub.appendChild(span);
+  } else if (!isOpen && existingLive) {
+    existingLive.remove();
+  }
+  const go = card.querySelector('.app-go');
+  if (go) go.textContent = isOpen ? 'Volver →' : 'Abrir →';
+}
+
+function updateRunningUI(changedId){
   const btn = $('runningTabsBtn');
   if (openTabs.length) {
     btn.textContent = `Abiertas (${openTabs.length})`;
@@ -879,7 +1185,7 @@ function updateRunningUI(){
   } else {
     btn.classList.remove('visible');
   }
-  renderApps();
+  syncSingleCardState(changedId);
 }
 
 /* ---------- Per-App Data & Worker Control (Avanzado) ---------- */
@@ -890,7 +1196,7 @@ function getMatchingLocalKeys(app){
   const idLower = (app.id || '').toLowerCase();
   for (let i = 0; i < localStorage.length; i++){
     const k = localStorage.key(i);
-    if (!k || k === PREF_KEY || k === 'apphub_last_ver') continue;
+    if (!k || k === PREF_KEY || k === CACHE_META_KEY || k === RATE_KEY || k === 'apphub_last_ver') continue;
     const kl = k.toLowerCase();
     if (explicit.includes(k) || (prefix && kl.startsWith(prefix)) || (idLower && kl.includes(idLower))) keys.push(k);
   }
@@ -946,7 +1252,10 @@ async function clearAppData(app){
       req.onsuccess = req.onerror = req.onblocked = () => resolve();
     });
   }
-  showToast(`Datos y workers de "${app.name || app.id}" eliminados.`);
+  const folder = (app.folder || '').replace(/^\/+|\/+$/g, '');
+  await askSW({ type: 'PURGE_APP_CACHE', appId: app.id, folder });
+  cachedFolderSet.delete(folder);
+  showToast(`Datos y caché de "${app.name || app.id}" eliminados.`);
   await renderDataControl();
 }
 
@@ -1034,7 +1343,7 @@ async function renderDataControl(){
 
   for (let i = 0; i < localStorage.length; i++){
     const k = localStorage.key(i);
-    if (!k || k === PREF_KEY || k === 'apphub_last_ver') continue;
+    if (!k || k === PREF_KEY || k === CACHE_META_KEY || k === RATE_KEY || k === 'apphub_last_ver') continue;
     const size = formatBytes((localStorage.getItem(k) || '').length * 2);
     addRawRow(`Storage: ${k}`, `localStorage · ${size}`, () => {
       localStorage.removeItem(k);
@@ -1054,26 +1363,27 @@ $('searchInput').addEventListener('input', renderApps);
 $('runningTabsBtn').addEventListener('click', () => {
   if (!openTabs.length) return;
   if (!activeTabId) activateTab(openTabs[0].id);
-  $('appViewer').classList.add('open');
+  enterViewer();
   $('viewerDock').classList.add('expanded');
 });
+
+function closeSettingsModal(){
+  $('secDropdown').classList.remove('open');
+  $('settingsModal').classList.remove('open');
+  clearInterval(quotaInterval);
+}
 
 $('openSettingsBtn').addEventListener('click', () => {
   updateMetaUI();
   $('secDropdown').classList.remove('open');
   $('settingsModal').classList.add('open');
+  clearInterval(quotaInterval);
+  quotaInterval = setInterval(updateRefreshQuotaUI, 1000);
 });
-$('closeSettingsBtn').addEventListener('click', () => {
-  $('secDropdown').classList.remove('open');
-  $('settingsModal').classList.remove('open');
-});
+$('closeSettingsBtn').addEventListener('click', closeSettingsModal);
 $('settingsModal').addEventListener('click', (e) => {
-  if (e.target === $('settingsModal')) {
-    $('secDropdown').classList.remove('open');
-    $('settingsModal').classList.remove('open');
-  } else if (!e.target.closest('#secDropdown')) {
-    $('secDropdown').classList.remove('open');
-  }
+  if (e.target === $('settingsModal')) closeSettingsModal();
+  else if (!e.target.closest('#secDropdown')) $('secDropdown').classList.remove('open');
 });
 
 $('secDropdownBtn').addEventListener('click', (e) => {
@@ -1085,8 +1395,16 @@ $('launchSeg').addEventListener('click', (e) => {
   const btn = e.target.closest('.seg-opt');
   if (!btn) return;
   savePrefs({ launchMode: btn.dataset.mode });
-  renderLaunchSegmented();
+  renderSegmentedControls();
   showToast('Modo de apertura guardado.');
+});
+
+$('tabLimitSeg').addEventListener('click', (e) => {
+  const btn = e.target.closest('.seg-opt');
+  if (!btn) return;
+  savePrefs({ tabLimit: Number(btn.dataset.limit) });
+  renderSegmentedControls();
+  showToast('Modo de rendimiento guardado.');
 });
 
 $('advToggleBtn').addEventListener('click', () => {
@@ -1096,18 +1414,11 @@ $('advToggleBtn').addEventListener('click', () => {
 });
 $('refreshDataBtn').addEventListener('click', renderDataControl);
 
-$('checkUpdatesBtn').addEventListener('click', async () => {
-  await loadHubData(true);
-  if ('serviceWorker' in navigator) {
-    const reg = await navigator.serviceWorker.getRegistration();
-    if (reg) reg.update();
-  }
-});
+$('checkUpdatesBtn').addEventListener('click', () => checkUpdatesSmart(true));
 
 $('clearCacheBtn').addEventListener('click', async () => {
-  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-    navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_CACHES' });
-  }
+  localStorage.removeItem(CACHE_META_KEY);
+  postSW({ type: 'CLEAR_CACHES' });
   if ('caches' in window) {
     const keys = await caches.keys();
     await Promise.all(keys.map(k => caches.delete(k)));
@@ -1116,21 +1427,49 @@ $('clearCacheBtn').addEventListener('click', async () => {
   setTimeout(() => location.reload(), 600);
 });
 
-// Viewer Dock & Tabs
-$('viewerHandle').addEventListener('click', () => $('viewerDock').classList.add('expanded'));
-$('viewerCollapseBtn').addEventListener('click', () => $('viewerDock').classList.remove('expanded'));
-$('viewerHomeBtn').addEventListener('click', () => {
-  $('appViewer').classList.remove('open');
-  $('viewerDock').classList.remove('expanded');
+// Viewer Dock & Tirador 2s
+$('viewerHandle').addEventListener('pointerenter', () => {
+  clearTimeout(handleFadeTimer);
+  $('viewerHandle').classList.remove('faded');
 });
+$('viewerHandle').addEventListener('pointerleave', scheduleHandleFade);
+$('viewerHandle').addEventListener('click', () => {
+  clearTimeout(handleFadeTimer);
+  $('viewerDock').classList.add('expanded');
+});
+$('viewerCollapseBtn').addEventListener('click', () => {
+  $('viewerDock').classList.remove('expanded');
+  scheduleHandleFade();
+});
+$('viewerHomeBtn').addEventListener('click', exitViewer);
 $('viewerReloadBtn').addEventListener('click', () => {
   const cur = openTabs.find(t => t.id === activeTabId);
   if (!cur) return;
   try { cur.frameEl.contentWindow.location.reload(); } catch { cur.frameEl.src = cur.url; }
 });
+$('viewerFullscreenBtn').addEventListener('click', () => {
+  const v = $('appViewer');
+  if (!document.fullscreenElement) v.requestFullscreen?.().catch(()=>{});
+  else document.exitFullscreen?.().catch(()=>{});
+});
+
+// Eventos Online / Offline en tiempo real
+window.addEventListener('online', () => {
+  isOfflineMode = false;
+  updateMetaUI();
+  renderApps();
+  showToast('Conexión recuperada.');
+});
+window.addEventListener('offline', async () => {
+  isOfflineMode = true;
+  await syncOfflineCachedState();
+  updateMetaUI();
+  renderApps();
+  showToast('Modo offline activado.');
+});
 
 registerPWA();
-loadHubData(false);
+initHub();
 </script>
 </body>
 </html>
