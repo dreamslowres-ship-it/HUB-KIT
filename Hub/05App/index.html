@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>SVG Editor</title>
+<script>
+  try {
+    var t = localStorage.getItem('svg-editor-theme');
+    if (!t) t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  } catch(e) { document.documentElement.setAttribute('data-theme', 'light'); }
+</script>
+<style>
+  :root, [data-theme="light"] {
+    --bg:#fff; --bg-2:#fafafa; --bg-3:#f5f5f5;
+    --border:#e6e6e6; --border-2:#eee;
+    --text:#111; --text-dim:#8b8b8b;
+    --btn-border:#e0e0e0; --btn-text:#333;
+    --preview-bg:#fafafa;
+    --stage-bg:#ffffff; --stage-border:#cfcfcf;
+    --divider-bg:#f5f5f5; --divider-handle:#d4d4d4;
+    --status-bg:#fafafa; --status-text:#9a9a9a;
+    --err-bg:#fef2f2; --err-text:#b91c1c; --err-border:#fecaca;
+    --code-bg:#f2f3f5; --code-text:#b3261e;
+    --pre-bg:#0f172a; --pre-text:#e2e8f0;
+    --toast-bg:#111; --toast-text:#fff;
+    --active-bg:#111; --active-text:#fff;
+    --accent:#16a34a;
+    --grid:radial-gradient(#e5e5e5 1px, transparent 1px);
+    --modal-bg:rgba(0,0,0,.45);
+  }
+  [data-theme="dark"] {
+    --bg:#0a0a0a; --bg-2:#0f0f0f; --bg-3:#151515;
+    --border:#1f1f1f; --border-2:#151515;
+    --text:#ededed; --text-dim:#666;
+    --btn-border:#262626; --btn-text:#ccc;
+    --preview-bg:#0d0d0d;
+    --stage-bg:#000000; --stage-border:#333;
+    --divider-bg:#151515; --divider-handle:#333;
+    --status-bg:#0f0f0f; --status-text:#555;
+    --err-bg:#1a0808; --err-text:#f87171; --err-border:#3a1010;
+    --code-bg:#1a1a1a; --code-text:#f87171;
+    --pre-bg:#000; --pre-text:#e2e8f0;
+    --toast-bg:#ededed; --toast-text:#0a0a0a;
+    --active-bg:#ededed; --active-text:#0a0a0a;
+    --accent:#4ade80;
+    --grid:radial-gradient(#1a1a1a 1px, transparent 1px);
+    --modal-bg:rgba(0,0,0,.7);
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html, body {
+    margin:0; padding:0; width:100%; height:100%;
+    overflow:hidden; overscroll-behavior:none;
+    -webkit-text-size-adjust:100%; text-size-adjust:100%;
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  }
+
+  .app {
+    position: fixed;
+    top: var(--app-y, 0);
+    left: 0; right: 0;
+    height: 100vh;
+    height: var(--app-h, 100dvh);
+    display: flex; flex-direction: column;
+    background: var(--bg);
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    flex: 0 0 44px;
+    display: flex; align-items: center; gap: 4px;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .brand {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase;
+    color: var(--text);
+  }
+  .brand em { font-style: normal; color: var(--text-dim); font-weight: 500; }
+  .spacer { flex: 1; }
+
+  button.icon {
+    width: 28px; height: 28px; flex: 0 0 28px;
+    display: grid; place-items: center;
+    border: 1px solid var(--btn-border);
+    border-radius: 3px;
+    background: var(--bg);
+    color: var(--btn-text);
+    padding: 0; cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color .1s, color .1s, border-color .1s;
+  }
+  button.icon:active {
+    background: var(--active-bg);
+    color: var(--active-text);
+    border-color: var(--active-bg);
+  }
+  button.icon svg { width: 15px; height: 15px; display: block; }
+  button.icon[data-active="true"] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  [data-theme="light"] .icon-moon { display: none; }
+  [data-theme="dark"]  .icon-sun  { display: none; }
+
+  /* ---------- Preview con viewport emulado ---------- */
+  #preview {
+    flex: 1 1 auto;
+    min-height: 40px;
+    position: relative;
+    overflow: hidden;
+    background-color: var(--preview-bg);
+    background-image: var(--grid);
+    background-size: 16px 16px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #preview.scroll-mode {
+    display: block;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  #stageWrap {
+    position: relative;
+    flex: 0 0 auto;
+    /* tamaño seteado por JS: emulated * scale */
+  }
+  #stage {
+    position: absolute;
+    top: 0; left: 0;
+    transform-origin: top left;
+    background: var(--stage-bg);
+    box-shadow: 0 0 0 1px var(--stage-border);
+    overflow: hidden;
+  }
+  #stage > svg {
+    display: block;
+    /* No forzamos width/height: respetamos los atributos del SVG */
+  }
+
+  /* ---------- Divider ---------- */
+  #divider {
+    flex: 0 0 14px;
+    display: grid; place-items: center;
+    cursor: row-resize;
+    background: var(--divider-bg);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    touch-action: none;
+  }
+  #divider::before {
+    content: ""; width: 44px; height: 3px;
+    border-radius: 2px; background: var(--divider-handle);
+  }
+  #divider:active::before { background: var(--text); }
+
+  /* ---------- Editor ---------- */
+  #editorWrap {
+    flex: 0 1 38%;
+    min-height: 40px;
+    display: flex; flex-direction: column;
+    min-width: 0; background: var(--bg);
+  }
+  #editor {
+    flex: 1 1 auto;
+    width: 100%; min-height: 0;
+    border: 0; outline: 0; resize: none;
+    padding: 10px 12px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px; line-height: 1.55;
+    tab-size: 2;
+    -webkit-user-select: text;
+    overscroll-behavior: contain;
+  }
+  #status {
+    flex: 0 0 22px;
+    display: flex; align-items: center;
+    padding: 0 10px calc(env(safe-area-inset-bottom) / 2) 10px;
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--status-text);
+    background: var(--status-bg);
+    border-top: 1px solid var(--border-2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #status.err {
+    color: var(--err-text);
+    background: var(--err-bg);
+    border-top-color: var(--err-border);
+  }
+
+  /* ---------- Modal ---------- */
+  .modal {
+    position: fixed; inset: 0;
+    z-index: 60;
+    background: var(--modal-bg);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 16px;
+    overflow-y: auto;
+    opacity: 0; visibility: hidden;
+    transition: opacity .15s, visibility 0s .15s;
+  }
+  .modal.open {
+    opacity: 1; visibility: visible;
+    transition: opacity .15s, visibility 0s 0s;
+  }
+  .modal-sheet {
+    margin: auto;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    max-width: 400px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+    overflow: hidden;
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 8px 8px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase;
+    color: var(--text);
+  }
+  .modal-body { padding: 14px 14px 18px; }
+  .field-label {
+    font-size: 10px; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase;
+    color: var(--text-dim);
+    margin: 0 0 8px;
+  }
+  .field-label.mt { margin-top: 16px; }
+  .size-inputs {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .size-inputs input {
+    flex: 1 1 0; min-width: 0;
+    height: 36px;
+    padding: 0 8px;
+    border: 1px solid var(--btn-border);
+    border-radius: 3px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-monospace, monospace;
+    font-size: 14px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    -moz-appearance: textfield;
+  }
+  .size-inputs input::-webkit-outer-spin-button,
+  .size-inputs input::-webkit-inner-spin-button {
+    -webkit-appearance: none; margin: 0;
+  }
+  .size-inputs input:focus { border-color: var(--text); }
+  .size-inputs .x, .size-inputs .unit {
+    color: var(--text-dim); font-size: 13px;
+    font-family: ui-monospace, monospace;
+    flex: 0 0 auto;
+  }
+  .size-inputs .unit { font-size: 11px; }
+
+  .presets {
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .preset {
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--btn-border);
+    border-radius: 3px;
+    background: var(--bg);
+    color: var(--btn-text);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color .1s, color .1s, border-color .1s;
+  }
+  .preset:active,
+  .preset.active {
+    background: var(--active-bg);
+    color: var(--active-text);
+    border-color: var(--active-bg);
+  }
+
+  .mode-toggle {
+    display: flex;
+    border: 1px solid var(--btn-border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .mode-btn {
+    flex: 1;
+    height: 32px;
+    border: 0;
+    background: var(--bg);
+    color: var(--btn-text);
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color .1s, color .1s;
+  }
+  .mode-btn.active {
+    background: var(--active-bg);
+    color: var(--active-text);
+  }
+  .mode-btn + .mode-btn {
+    border-left: 1px solid var(--btn-border);
+  }
+
+  .hint {
+    margin-top: 14px;
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.55;
+  }
+
+  /* ---------- Manual ---------- */
+  #manual {
+    position: fixed;
+    top: var(--app-y, 0);
+    left: 0; right: 0;
+    height: 100vh;
+    height: var(--app-h, 100dvh);
+    z-index: 50;
+    background: var(--bg);
+    display: none;
+    flex-direction: column;
+  }
+  #manual.open { display: flex; }
+  #manual header { background: var(--bg); }
+  #manualBody {
+    flex: 1 1 auto;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 16px 16px calc(60px + env(safe-area-inset-bottom));
+    font-size: 14px; line-height: 1.65;
+    color: var(--text);
+  }
+  #manualBody h2 {
+    font-size: 11px; letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin: 30px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+  }
+  #manualBody h2:first-child { margin-top: 0; }
+  #manualBody h3 {
+    font-size: 14px; margin: 18px 0 6px;
+    font-weight: 700; color: var(--text);
+  }
+  #manualBody p { margin: 0 0 10px; }
+  #manualBody ul { margin: 0 0 12px; padding-left: 18px; }
+  #manualBody li { margin: 4px 0; }
+  #manualBody code {
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 1px 4px; border-radius: 3px;
+  }
+  #manualBody pre {
+    position: relative;
+    background: var(--pre-bg);
+    color: var(--pre-text);
+    padding: 10px 12px;
+    border-radius: 4px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    font-size: 12px; line-height: 1.55;
+    margin: 0 0 14px;
+    cursor: pointer;
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    transition: outline-color .18s;
+    -webkit-user-select: none; user-select: none;
+  }
+  #manualBody pre.copied { outline-color: var(--accent); }
+  #manualBody pre code {
+    background: none; color: inherit; padding: 0; font-size: 12px;
+    -webkit-user-select: none; user-select: none;
+  }
+  #manualBody strong { color: var(--text); }
+
+  /* ---------- Toast ---------- */
+  #toast {
+    position: fixed;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--toast-bg);
+    color: var(--toast-text);
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 12px; font-weight: 500;
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    z-index: 100;
+    white-space: nowrap;
+    max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  header, #editor, #status, #preview, #divider, #stage,
+  button.icon, #manual, #manualBody, .modal-sheet,
+  .preset, .mode-btn, .size-inputs input {
+    transition: background-color .2s, color .2s, border-color .2s;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand">SVG <em>Editor</em></div>
+    <div class="spacer"></div>
+
+    <button class="icon" id="btnManual" title="Manual" aria-label="Manual">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+      </svg>
+    </button>
+
+    <button class="icon" id="btnImport" title="Importar SVG" aria-label="Importar SVG">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+    </button>
+
+    <button class="icon" id="btnSave" title="Guardar proyecto" aria-label="Guardar proyecto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+        <polyline points="17 21 17 13 7 13 7 21"/>
+        <polyline points="7 3 7 8 15 8"/>
+      </svg>
+    </button>
+
+    <button class="icon" id="btnDownload" title="Descargar SVG" aria-label="Descargar SVG">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+    </button>
+
+    <button class="icon" id="btnSettings" title="Viewport" aria-label="Ajustes de viewport">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
+        <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+        <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
+        <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+      </svg>
+    </button>
+
+    <button class="icon" id="btnTheme" title="Cambiar tema" aria-label="Cambiar tema">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+      </svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+    </button>
+  </header>
+
+  <main id="preview">
+    <div id="stageWrap">
+      <div id="stage"></div>
+    </div>
+  </main>
+
+  <div id="divider"></div>
+
+  <section id="editorWrap">
+    <textarea id="editor" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Editor SVG"></textarea>
+    <div id="status">listo</div>
+  </section>
+
+</div>
+
+<input type="file" id="fileInput" accept=".svg,image/svg+xml" hidden>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- ============ MODAL AJUSTES DE VIEWPORT ============ -->
+<div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-label="Ajustes de viewport">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>Viewport emulado</span>
+      <button class="icon" id="btnSettingsClose" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field-label">Ancho × alto del lienzo</div>
+      <div class="size-inputs">
+        <input type="number" id="inW" min="1" max="20000" step="1" placeholder="—" inputmode="numeric" aria-label="Ancho en píxeles">
+        <span class="x">×</span>
+        <input type="number" id="inH" min="1" max="20000" step="1" placeholder="—" inputmode="numeric" aria-label="Alto en píxeles">
+        <span class="unit">px</span>
+      </div>
+
+      <div class="field-label mt">Presets</div>
+      <div class="presets">
+        <button class="preset" data-fill="1">Ajustar</button>
+        <button class="preset" data-w="4" data-h="4">4×4</button>
+        <button class="preset" data-w="16" data-h="16">16×16</button>
+        <button class="preset" data-w="375" data-h="667">Móvil</button>
+        <button class="preset" data-w="390" data-h="844">iPhone</button>
+        <button class="preset" data-w="768" data-h="1024">Tablet</button>
+        <button class="preset" data-w="1920" data-h="1080">HD</button>
+        <button class="preset" data-w="3840" data-h="2160">4K</button>
+      </div>
+
+      <div class="field-label mt">Modo de visualización</div>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="fit">Ajustar</button>
+        <button class="mode-btn" data-mode="actual">1:1</button>
+      </div>
+
+      <div class="hint">
+        El SVG se renderiza dentro de este viewport emulado. Con «Ajustar» el viewport se escala para que quepa entero en pantalla. Con «1:1» se muestra a escala real en píxeles; si no entra, desplazate con el dedo. Dejá los dos campos vacíos (o tocá «Ajustar») para que el lienzo coincida con el área de vista.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MANUAL ============ -->
+<div id="manual" role="dialog" aria-modal="true" aria-label="Manual SVG">
+  <header>
+    <div class="brand">Manual <em>SVG</em></div>
+    <div class="spacer"></div>
+    <button class="icon" id="btnClose" aria-label="Cerrar manual">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+  </header>
+  <div id="manualBody">
+
+    <h2>1. Qué es SVG</h2>
+    <p>SVG (<em>Scalable Vector Graphics</em>) es un formato de imagen vectorial escrito en XML, o sea, en texto plano. No guarda píxeles: guarda instrucciones geométricas como «dibujá un rectángulo en (20,20) de 160×80». Por eso se puede ampliar sin perder nitidez y se puede editar con cualquier editor de texto.</p>
+    <p>Todo dibujo vive dentro de una etiqueta raíz <code>&lt;svg&gt;</code>. Si podés escribir HTML, podés escribir SVG.</p>
+
+    <h2>2. Estructura mínima</h2>
+    <pre><code>&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"&gt;
+  &lt;rect x="10" y="10" width="180" height="100"
+        fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/&gt;
+&lt;/svg&gt;</code></pre>
+    <ul>
+      <li><strong>xmlns</strong>: el espacio de nombres. Obligatorio si el archivo se abre solo (fuera del HTML).</li>
+      <li><strong>viewBox</strong>: el sistema de coordenadas interno. Es lo más importante.</li>
+      <li>Sin <code>width</code>/<code>height</code>, el SVG ocupa el 100% de su contenedor.</li>
+    </ul>
+
+    <h2>3. viewBox: el sistema de coordenadas</h2>
+    <p>Sintaxis: <code>viewBox="minX minY ancho alto"</code>. Define qué porción del plano se ve y cómo se escala al contenedor.</p>
+    <ul>
+      <li><code>viewBox="0 0 100 100"</code>: el origen (0,0) está arriba a la izquierda y el ancho visible es 100 unidades.</li>
+      <li>El eje <strong>X</strong> crece hacia la derecha y el eje <strong>Y</strong> crece <strong>hacia abajo</strong> (al revés que en matemática).</li>
+      <li>El contenido se escala solo, manteniendo la proporción (<code>preserveAspectRatio="xMidYMid meet"</code> por defecto).</li>
+      <li>Truco: usá números redondos (100, 200, 400) como sistema de coordenadas y dejá que el navegador escale.</li>
+    </ul>
+
+    <h2>4. Formas básicas</h2>
+    <h3>Rectángulo — <code>&lt;rect&gt;</code></h3>
+    <pre><code>&lt;rect x="10" y="10" width="120" height="60"
+      rx="6" ry="6" fill="#fff" stroke="#333"/&gt;</code></pre>
+    <p><code>rx</code>/<code>ry</code> redondean las esquinas (con uno alcanza).</p>
+
+    <h3>Círculo y elipse</h3>
+    <pre><code>&lt;circle cx="50" cy="50" r="30" fill="tomato"/&gt;
+&lt;ellipse cx="80" cy="50" rx="60" ry="30" fill="teal"/&gt;</code></pre>
+
+    <h3>Línea</h3>
+    <pre><code>&lt;line x1="10" y1="10" x2="90" y2="60"
+      stroke="#111" stroke-width="2"/&gt;</code></pre>
+
+    <h3>Polilínea y polígono</h3>
+    <pre><code>&lt;polyline points="10,50 30,20 50,50 70,20" fill="none" stroke="#111"/&gt;
+&lt;polygon points="50,10 90,90 10,90" fill="#fde68a" stroke="#b45309"/&gt;</code></pre>
+    <p><code>polyline</code> queda abierta; <code>polygon</code> cierra el contorno automáticamente.</p>
+
+    <h2>5. Estilos y atributos de presentación</h2>
+    <ul>
+      <li><code>fill</code>: color de relleno. Acepta <code>red</code>, <code>#ff0000</code>, <code>rgb(255,0,0)</code> o <code>none</code>.</li>
+      <li><code>stroke</code>: color del borde. <code>none</code> para quitarlo.</li>
+      <li><code>stroke-width</code>: grosor del borde.</li>
+      <li><code>stroke-linecap</code>: <code>butt</code> | <code>round</code> | <code>square</code>.</li>
+      <li><code>stroke-linejoin</code>: <code>miter</code> | <code>round</code> | <code>bevel</code>.</li>
+      <li><code>stroke-dasharray</code>: guiones, ej. <code>"5 3"</code>.</li>
+      <li><code>opacity</code>, <code>fill-opacity</code>, <code>stroke-opacity</code>: de 0 a 1.</li>
+    </ul>
+    <p>Se pueden poner como atributos o dentro de <code>style="fill:#f00;stroke:#00f"</code>, o incluso con CSS externo.</p>
+
+    <h2>6. Texto</h2>
+    <pre><code>&lt;text x="100" y="55" text-anchor="middle"
+      font-family="sans-serif" font-size="16" fill="#111"&gt;
+  Hola SVG
+&lt;/text&gt;</code></pre>
+    <ul>
+      <li><code>x</code>,<code>y</code> apuntan a la <strong>línea base</strong> del texto, no al borde superior.</li>
+      <li><code>text-anchor</code>: <code>start</code> | <code>middle</code> | <code>end</code> (centra horizontal).</li>
+      <li><code>dominant-baseline="middle"</code> ayuda a centrar vertical.</li>
+      <li>SVG <strong>no</strong> hace salto de línea automático. Para varias líneas usá varios <code>&lt;text&gt;</code> o <code>&lt;tspan x=".." dy=".."&gt;</code>.</li>
+    </ul>
+
+    <h2>7. Grupos y transformaciones</h2>
+    <pre><code>&lt;g transform="translate(20,20) rotate(15)" opacity="0.8"&gt;
+  &lt;rect width="60" height="30"/&gt;
+  &lt;text x="30" y="20"&gt;Hola&lt;/text&gt;
+&lt;/g&gt;</code></pre>
+    <ul>
+      <li><code>translate(x,y)</code> mueve, <code>scale(s)</code> escala, <code>rotate(g)</code> gira, <code>rotate(g,cx,cy)</code> gira sobre un punto.</li>
+      <li>Se aplican <strong>en orden</strong>, de izquierda a derecha: no es lo mismo trasladar y luego rotar que al revés.</li>
+      <li><code>&lt;g&gt;</code> agrupa y hereda estilos a sus hijos.</li>
+    </ul>
+
+    <h2>8. defs, gradientes, marcadores y use</h2>
+    <p><code>&lt;defs&gt;</code> guarda elementos que <strong>no se dibujan</strong> hasta que algo los referencia por <code>id</code>.</p>
+    <pre><code>&lt;defs&gt;
+  &lt;linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"&gt;
+    &lt;stop offset="0" stop-color="#60a5fa"/&gt;
+    &lt;stop offset="1" stop-color="#1d4ed8"/&gt;
+  &lt;/linearGradient&gt;
+&lt;/defs&gt;
+&lt;rect x="10" y="10" width="100" height="60" fill="url(#g1)"/&gt;</code></pre>
+    <p><strong>Flechas</strong> con <code>&lt;marker&gt;</code>:</p>
+    <pre><code>&lt;defs&gt;
+  &lt;marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5"
+          markerWidth="6" markerHeight="6" orient="auto-start-reverse"&gt;
+    &lt;path d="M0 0 L10 5 L0 10 z" fill="#4f46e5"/&gt;
+  &lt;/marker&gt;
+&lt;/defs&gt;
+&lt;line x1="20" y1="50" x2="180" y2="50"
+      stroke="#4f46e5" stroke-width="2" marker-end="url(#flecha)"/&gt;</code></pre>
+    <p><strong>Reutilizar</strong> con <code>&lt;use href="#id" x=".." y=".."/&gt;</code>.</p>
+
+    <h2>9. El elemento path</h2>
+    <p><code>&lt;path d="..."&gt;</code> dibuja cualquier cosa. Comandos principales:</p>
+    <ul>
+      <li><code>M x y</code> — mover el lápiz sin dibujar.</li>
+      <li><code>L x y</code> — línea recta. <code>H x</code> / <code>V y</code> — horizontal / vertical.</li>
+      <li><code>C x1 y1, x2 y2, x y</code> — curva cúbica (2 puntos de control).</li>
+      <li><code>S ...</code> — cúbica suave (continúa la anterior).</li>
+      <li><code>Q x1 y1, x y</code> — cuadrática. <code>T ...</code> — cuadrática suave.</li>
+      <li><code>A rx ry rot large sweep x y</code> — arco de elipse.</li>
+      <li><code>Z</code> — cerrar el trazado.</li>
+    </ul>
+    <p>Mayúscula = coordenadas absolutas; minúscula = relativas al punto actual. Ejemplo de flecha:</p>
+    <pre><code>&lt;path d="M2 2 L10 6 L2 10 Z" fill="#111"/&gt;</code></pre>
+
+    <h2>10. Ejemplo: diagrama de cajas</h2>
+    <pre><code>&lt;svg viewBox="0 0 300 140" xmlns="http://www.w3.org/2000/svg"&gt;
+  &lt;defs&gt;
+    &lt;marker id="f" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="6" markerHeight="6" orient="auto-start-reverse"&gt;
+      &lt;path d="M0 0 L10 5 L0 10 z" fill="#4f46e5"/&gt;
+    &lt;/marker&gt;
+  &lt;/defs&gt;
+
+  &lt;rect x="15" y="35" width="100" height="50" rx="6"
+        fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/&gt;
+  &lt;text x="65" y="65" text-anchor="middle" font-family="sans-serif"
+        font-size="15" fill="#312e81"&gt;Inicio&lt;/text&gt;
+
+  &lt;line x1="115" y1="60" x2="175" y2="60" stroke="#4f46e5"
+        stroke-width="2" marker-end="url(#f)"/&gt;
+
+  &lt;rect x="185" y="35" width="100" height="50" rx="6"
+        fill="#ecfdf5" stroke="#059669" stroke-width="2"/&gt;
+  &lt;text x="235" y="65" text-anchor="middle" font-family="sans-serif"
+        font-size="15" fill="#065f46"&gt;Fin&lt;/text&gt;
+&lt;/svg&gt;</code></pre>
+
+    <h2>11. Errores comunes</h2>
+    <ul>
+      <li><strong>No se dibuja nada</strong>: una etiqueta sin cerrar. SVG exige XML válido: cada <code>&lt;rect&gt;</code> debe cerrarse o autocerrarse con <code>/&gt;</code>.</li>
+      <li><strong>Caracteres especiales</strong>: dentro del texto, <code>&lt;</code> <code>&gt;</code> <code>&amp;</code> deben ir como <code>&amp;lt;</code> <code>&amp;gt;</code> <code>&amp;amp;</code>.</li>
+      <li><strong>Atributos mal escritos</strong>: SVG casi no avisa. Si no ves el borde, revisá <code>stroke</code> (no <code>border</code>).</li>
+      <li><strong>Referencias rotas</strong>: <code>url(#id)</code> sin un <code>id</code> existente = sin relleno.</li>
+      <li><strong>Texto invisible</strong>: las coordenadas quedan fuera del <code>viewBox</code>.</li>
+      <li><strong>Al exportar</strong>: olvidarse el <code>xmlns</code> hace que el archivo no se abra en algunos visores.</li>
+      <li><strong>Formas gigantes o diminutas</strong>: revisá el <code>viewBox</code> y su relación con las coordenadas usadas.</li>
+    </ul>
+
+    <h2>12. Viewport emulado (esta app)</h2>
+    <p>El botón de esquinas de la cabecera abre el panel de <strong>viewport emulado</strong>. Ahí se define el <strong>ancho × alto en píxeles</strong> del lienzo sobre el que se renderiza el SVG. Es como si probaras la imagen dentro de una ventana de ese tamaño exacto.</p>
+    <ul>
+      <li><strong>Ejemplo:</strong> poné <code>4</code> × <code>4</code> y el SVG se dibuja dentro de un viewport de 4×4 px reales. Con «Ajustar» se muestra ampliado para que puedas verlo; con «1:1» ves los 4×4 px tal cual.</li>
+      <li><strong>Presets</strong>: 4×4, 16×16, Móvil, iPhone, Tablet, HD, 4K.</li>
+      <li><strong>Ajustar</strong> (por defecto): escala el viewport para que quepa entero en pantalla. Útil para ver dibujos grandes (4K) o emulaciones diminutas (1×1).</li>
+      <li><strong>1:1</strong>: muestra el viewport a píxeles reales. Si no entra, desplazate con el dedo para recorrerlo.</li>
+      <li><strong>Ajustar (preset)</strong>: dejá los dos campos vacíos para que el lienzo coincida con el área de vista y el SVG se adapte a ella.</li>
+      <li>Los ajustes se guardan solos en el navegador.</li>
+    </ul>
+
+    <h2>13. Cómo usar esta app</h2>
+    <ul>
+      <li><strong>Arriba</strong>: vista previa en vivo con fondo cuadriculado.</li>
+      <li><strong>Abajo</strong>: el editor. Los cambios se aplican automáticamente al dejar de escribir.</li>
+      <li><strong>Barra gris del medio</strong>: arrastrala para agrandar el editor o la vista previa.</li>
+      <li><strong>Tab</strong>: inserta dos espacios.</li>
+      <li><strong>Tocá cualquier bloque de código oscuro</strong> de este manual para copiarlo al portapapeles.</li>
+      <li><strong>Botón de viewport</strong> (esquinas): abre los ajustes de tamaño emulado.</li>
+      <li><strong>Importar</strong> (flecha arriba): carga un archivo <code>.svg</code> desde tu dispositivo.</li>
+      <li><strong>Guardar</strong> (diskette): guarda el proyecto actual y los ajustes de viewport. Se restauran solos.</li>
+      <li><strong>Descargar</strong> (flecha abajo): exporta el contenido a un archivo <code>.svg</code>.</li>
+      <li><strong>Tema</strong> (sol/luna): alterna entre modo día y noche.</li>
+      <li>Si hay un error de sintaxis, la barra inferior se pone roja y la vista conserva el último dibujo válido.</li>
+    </ul>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var editor    = document.getElementById('editor');
+  var preview   = document.getElementById('preview');
+  var stageWrap = document.getElementById('stageWrap');
+  var stage     = document.getElementById('stage');
+  var statusEl  = document.getElementById('status');
+  var divider   = document.getElementById('divider');
+  var editorWrap= document.getElementById('editorWrap');
+  var manual    = document.getElementById('manual');
+  var manualBody= document.getElementById('manualBody');
+  var toastEl   = document.getElementById('toast');
+  var fileInput = document.getElementById('fileInput');
+  var app       = document.querySelector('.app');
+
+  var settingsModal = document.getElementById('settingsModal');
+  var settingsBtn   = document.getElementById('btnSettings');
+  var inW           = document.getElementById('inW');
+  var inH           = document.getElementById('inH');
+
+  var EJEMPLO = [
+    '<svg viewBox="0 0 300 140" xmlns="http://www.w3.org/2000/svg">',
+    '  <defs>',
+    '    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5"',
+    '            markerWidth="6" markerHeight="6" orient="auto-start-reverse">',
+    '      <path d="M0 0 L10 5 L0 10 z" fill="#4f46e5"/>',
+    '    </marker>',
+    '  </defs>',
+    '',
+    '  <rect x="15" y="35" width="100" height="50" rx="6"',
+    '        fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>',
+    '  <text x="65" y="65" text-anchor="middle" font-family="sans-serif"',
+    '        font-size="15" fill="#312e81">Inicio</text>',
+    '',
+    '  <line x1="115" y1="60" x2="175" y2="60" stroke="#4f46e5"',
+    '        stroke-width="2" marker-end="url(#f)"/>',
+    '',
+    '  <rect x="185" y="35" width="100" height="50" rx="6"',
+    '        fill="#ecfdf5" stroke="#059669" stroke-width="2"/>',
+    '  <text x="235" y="65" text-anchor="middle" font-family="sans-serif"',
+    '        font-size="15" fill="#065f46">Fin</text>',
+    '</svg>'
+  ].join('\n');
+
+  /* ============ Estado de viewport ============ */
+  // view.width / view.height: null = "ajustar al área de vista"
+  var view = { width: null, height: null };
+  var displayMode = 'fit'; // 'fit' | 'actual'
+  var lastScale = 1;
+  var lastEmulated = { w: 0, h: 0 };
+
+  /* ============ Persistencia ============ */
+  function loadState(){
+    try {
+      var s = localStorage.getItem('svg-editor-view');
+      if (s){
+        var o = JSON.parse(s);
+        if (o && typeof o === 'object'){
+          var w = Number(o.width), h = Number(o.height);
+          if (Number.isFinite(w) && w >= 1 && w <= 20000){
+            view.width = Math.round(w);
+          }
+          if (Number.isFinite(h) && h >= 1 && h <= 20000){
+            view.height = Math.round(h);
+          }
+          if (o.displayMode === 'fit' || o.displayMode === 'actual'){
+            displayMode = o.displayMode;
+          }
+        }
+      }
+    } catch(_){}
+  }
+
+  function saveState(){
+    try {
+      localStorage.setItem('svg-editor-view', JSON.stringify({
+        width: view.width,
+        height: view.height,
+        displayMode: displayMode
+      }));
+    } catch(_){}
+  }
+
+  /* ============ Toast ============ */
+  var toastTimer;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 1800);
+  }
+
+  /* ============ Apply view (viewport emulado) ============ */
+  function applyView(){
+    var rect = preview.getBoundingClientRect();
+    var pad = 16; // padding del #preview
+    var availW = Math.max(8, rect.width - pad);
+    var availH = Math.max(8, rect.height - pad);
+
+    var ew, eh, scale;
+
+    if (view.width && view.height){
+      // Modo emulado
+      ew = view.width;
+      eh = view.height;
+      settingsBtn.setAttribute('data-active', 'true');
+
+      if (displayMode === 'fit'){
+        scale = Math.min(availW / ew, availH / eh);
+        if (!isFinite(scale) || scale <= 0) scale = 1;
+      } else {
+        scale = 1;
+      }
+    } else {
+      // Modo "ajustar al área de vista": el viewport coincide con el área
+      ew = Math.floor(availW);
+      eh = Math.floor(availH);
+      scale = 1;
+      settingsBtn.removeAttribute('data-active');
+    }
+
+    lastScale = scale;
+    lastEmulated.w = ew;
+    lastEmulated.h = eh;
+
+    stage.style.width  = ew + 'px';
+    stage.style.height = eh + 'px';
+    stage.style.transform = 'scale(' + scale + ')';
+
+    stageWrap.style.width  = (ew * scale) + 'px';
+    stageWrap.style.height = (eh * scale) + 'px';
+
+    // Scroll mode para 1:1 con viewport grande
+    var needsScroll = (displayMode === 'actual' && view.width && view.height
+                      && (ew * scale > availW + 0.5 || eh * scale > availH + 0.5));
+    preview.classList.toggle('scroll-mode', needsScroll);
+
+    updateStatus();
+  }
+
+  /* ============ Status ============ */
+  var lastLines = null;
+  function setStatus(isErr, msg){
+    statusEl.textContent = msg;
+    statusEl.classList.toggle('err', !!isErr);
+  }
+  function updateStatus(){
+    if (lastLines === null) return;
+    var lines = lastLines;
+    var info = 'OK · ' + lines + (lines === 1 ? ' línea' : ' líneas');
+    if (view.width && view.height){
+      info += ' · ' + view.width + '×' + view.height + 'px';
+      if (displayMode === 'actual'){
+        info += ' · 1:1';
+      } else {
+        var pct = Math.round(lastScale * 100);
+        info += ' · ' + pct + '%';
+      }
+    } else {
+      info += ' · ajustar';
+    }
+    setStatus(false, info);
+  }
+
+  /* ============ Render ============ */
+  function limpiar(txt){
+    var t = (txt || '').replace(/\s+/g, ' ').trim();
+    t = t.replace(/^This page contains the following errors:?\s*/i, '');
+    t = t.replace(/^error on line \d+ at column \d+:?\s*/i, '');
+    t = t.replace(/Below is a rendering of the page up to the first error\.?/i, '');
+    t = t.trim();
+    return t.length > 100 ? t.slice(0, 100) + '…' : (t || 'SVG inválido');
+  }
+
+  function render(){
+    var code = editor.value.trim();
+    if (!code){
+      stage.innerHTML = '';
+      lastLines = null;
+      setStatus(false, 'vacío');
+      return;
+    }
+
+    var doc;
+    try {
+      doc = new DOMParser().parseFromString(code, 'image/svg+xml');
+    } catch(e){
+      setStatus(true, 'Error: ' + e.message);
+      return;
+    }
+
+    var perr = doc.querySelector('parsererror');
+    if (perr){
+      setStatus(true, limpiar(perr.textContent));
+      return;
+    }
+
+    var root = doc.documentElement;
+    if (!root || root.nodeName.toLowerCase() !== 'svg'){
+      setStatus(true, 'La etiqueta raíz debe ser <svg>');
+      return;
+    }
+
+    stage.innerHTML = '';
+    stage.appendChild(document.importNode(root, true));
+
+    lastLines = code.split('\n').length;
+    updateStatus();
+  }
+
+  var timer = null;
+  function schedule(){
+    clearTimeout(timer);
+    timer = setTimeout(render, 180);
+  }
+  editor.addEventListener('input', schedule);
+
+  editor.addEventListener('keydown', function(e){
+    if (e.key === 'Tab'){
+      e.preventDefault();
+      var s = editor.selectionStart, en = editor.selectionEnd;
+      editor.value = editor.value.slice(0, s) + '  ' + editor.value.slice(en);
+      editor.selectionStart = editor.selectionEnd = s + 2;
+      schedule();
+    }
+  });
+
+  /* ============ Divider ============ */
+  var dragStartY = 0, startH = 0, dragging = false;
+
+  function fixedH(){
+    var headerH = document.querySelector('.app > header').getBoundingClientRect().height;
+    var divH = divider.getBoundingClientRect().height;
+    var statusH = statusEl.getBoundingClientRect().height;
+    return headerH + divH + statusH;
+  }
+
+  function clampEditor(){
+    var appH = app.getBoundingClientRect().height;
+    var maxH = appH - fixedH() - 40;
+    var currentH = editorWrap.getBoundingClientRect().height;
+    if (currentH > maxH){
+      editorWrap.style.flex = '0 1 ' + Math.max(40, maxH) + 'px';
+    }
+  }
+
+  divider.addEventListener('pointerdown', function(e){
+    dragging = true;
+    dragStartY = e.clientY;
+    startH = editorWrap.getBoundingClientRect().height;
+    try { divider.setPointerCapture(e.pointerId); } catch(_){}
+    document.body.style.userSelect = 'none';
+    e.preventDefault();
+  });
+
+  divider.addEventListener('pointermove', function(e){
+    if (!dragging) return;
+    var dy = e.clientY - dragStartY;
+    var h = startH - dy;
+    var maxH = app.getBoundingClientRect().height - fixedH() - 40;
+    h = Math.max(40, Math.min(maxH, h));
+    editorWrap.style.flex = '0 1 ' + h + 'px';
+    // Al cambiar el alto disponible, reajustar el viewport
+    if (view.width && view.height) applyView();
+  });
+
+  function finDrag(e){
+    if (!dragging) return;
+    dragging = false;
+    document.body.style.userSelect = '';
+    try { divider.releasePointerCapture(e.pointerId); } catch(_){}
+    applyView();
+  }
+  divider.addEventListener('pointerup', finDrag);
+  divider.addEventListener('pointercancel', finDrag);
+
+  /* ============ Viewport (teclado táctil) ============ */
+  function syncViewport(){
+    var vv = window.visualViewport;
+    var root = document.documentElement;
+    if (vv){
+      root.style.setProperty('--app-h', vv.height + 'px');
+      root.style.setProperty('--app-y', vv.offsetTop + 'px');
+    } else {
+      root.style.setProperty('--app-h', window.innerHeight + 'px');
+      root.style.setProperty('--app-y', '0px');
+    }
+    clampEditor();
+    applyView();
+  }
+
+  if (window.visualViewport){
+    window.visualViewport.addEventListener('resize', syncViewport);
+    window.visualViewport.addEventListener('scroll', syncViewport);
+  }
+  window.addEventListener('resize', syncViewport);
+  window.addEventListener('orientationchange', function(){ setTimeout(syncViewport, 120); });
+
+  // Recalcular cuando el preview cambia de tamaño por cualquier motivo
+  if (typeof ResizeObserver !== 'undefined'){
+    try {
+      var ro = new ResizeObserver(function(){ applyView(); });
+      ro.observe(preview);
+    } catch(_){}
+  }
+
+  /* ============ Tema ============ */
+  function setTheme(t){
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('svg-editor-theme', t); } catch(_){}
+  }
+  document.getElementById('btnTheme').addEventListener('click', function(){
+    var cur = document.documentElement.getAttribute('data-theme') || 'light';
+    setTheme(cur === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ============ Guardar / Importar / Descargar ============ */
+  document.getElementById('btnSave').addEventListener('click', function(){
+    editor.blur();
+    try {
+      localStorage.setItem('svg-editor-content', editor.value);
+      saveState();
+      toast('Proyecto guardado');
+    } catch(e){
+      toast('No se pudo guardar');
+    }
+  });
+
+  document.getElementById('btnImport').addEventListener('click', function(){
+    editor.blur();
+    fileInput.click();
+  });
+
+  fileInput.addEventListener('change', function(e){
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024){
+      if (!confirm('El archivo supera 2 MB. ¿Cargar igual?')){ fileInput.value=''; return; }
+    }
+    var reader = new FileReader();
+    reader.onload = function(){
+      editor.value = String(reader.result || '');
+      render();
+      toast('SVG importado');
+    };
+    reader.onerror = function(){ toast('Error al leer el archivo'); };
+    reader.readAsText(file);
+    fileInput.value = '';
+  });
+
+  document.getElementById('btnDownload').addEventListener('click', function(){
+    editor.blur();
+    var blob = new Blob([editor.value], {type: 'image/svg+xml;charset=utf-8'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'dibujo.svg';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+    toast('Archivo descargado');
+  });
+
+  /* ============ Manual ============ */
+  document.getElementById('btnManual').addEventListener('click', function(){
+    editor.blur();
+    manual.classList.add('open');
+    manualBody.scrollTop = 0;
+  });
+  document.getElementById('btnClose').addEventListener('click', function(){
+    manual.classList.remove('open');
+  });
+
+  /* ============ Copiar bloques de código ============ */
+  function copyText(text){
+    if (navigator.clipboard && window.isSecureContext){
+      return navigator.clipboard.writeText(text).then(function(){ return true; }, function(){ return false; });
+    }
+    return Promise.resolve(false);
+  }
+  function fallbackCopy(text){
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(_){}
+      document.body.removeChild(ta);
+      return ok;
+    } catch(e){ return false; }
+  }
+  function handleCopy(pre){
+    var code = pre.querySelector('code') || pre;
+    var text = (code.textContent || '').replace(/^\s+|\s+$/g, '');
+    if (!text) return;
+    copyText(text).then(function(ok){
+      if (!ok) ok = fallbackCopy(text);
+      if (ok){
+        pre.classList.add('copied');
+        setTimeout(function(){ pre.classList.remove('copied'); }, 900);
+        toast('Copiado al portapapeles');
+      } else {
+        toast('No se pudo copiar');
+      }
+    });
+  }
+  manualBody.addEventListener('click', function(e){
+    var pre = e.target.closest('pre');
+    if (pre) handleCopy(pre);
+  });
+
+  /* ============ Anti doble-tap ============ */
+  var lastTouch = 0;
+  editor.addEventListener('touchend', function(e){
+    var now = Date.now();
+    if (now - lastTouch < 320) e.preventDefault();
+    lastTouch = now;
+  }, {passive:false});
+
+  /* ============ Modal de viewport ============ */
+  function openSettings(){
+    editor.blur();
+    // Sincronizar inputs con el estado actual (sin borrar nada)
+    inW.value = view.width != null ? view.width : '';
+    inH.value = view.height != null ? view.height : '';
+    settingsModal.classList.add('open');
+    setTimeout(function(){
+      if (inW.value) inW.select(); else inW.focus();
+    }, 60);
+  }
+  function closeSettings(){
+    settingsModal.classList.remove('open');
+    editor.focus();
+  }
+  settingsBtn.addEventListener('click', openSettings);
+  document.getElementById('btnSettingsClose').addEventListener('click', closeSettings);
+  settingsModal.addEventListener('click', function(e){
+    if (e.target === settingsModal) closeSettings();
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && settingsModal.classList.contains('open')) closeSettings();
+  });
+
+  /* ============ Inputs (NO borran al escribir) ============ */
+  function readInputsAndApply(){
+    var wRaw = inW.value.trim();
+    var hRaw = inH.value.trim();
+    var w = wRaw === '' ? null : parseInt(wRaw, 10);
+    var h = hRaw === '' ? null : parseInt(hRaw, 10);
+    var wOk = w !== null && !isNaN(w) && w >= 1 && w <= 20000;
+    var hOk = h !== null && !isNaN(h) && h >= 1 && h <= 20000;
+
+    if (wOk && hOk){
+      view.width = w;
+      view.height = h;
+    } else {
+      // Si falta uno o ambos, no emulamos: ajustar al área
+      view.width = null;
+      view.height = null;
+    }
+    saveState();
+    applyView();
+  }
+
+  var inputTimer;
+  function scheduleInputs(){
+    clearTimeout(inputTimer);
+    inputTimer = setTimeout(readInputsAndApply, 350);
+  }
+  inW.addEventListener('input', scheduleInputs);
+  inH.addEventListener('input', scheduleInputs);
+  inW.addEventListener('blur', function(){ clearTimeout(inputTimer); readInputsAndApply(); });
+  inH.addEventListener('blur', function(){ clearTimeout(inputTimer); readInputsAndApply(); });
+  inW.addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); clearTimeout(inputTimer); readInputsAndApply(); }
+  });
+  inH.addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); clearTimeout(inputTimer); readInputsAndApply(); }
+  });
+
+  /* ============ Presets ============ */
+  function setPresetActive(){
+    document.querySelectorAll('.preset').forEach(function(p){
+      var pw = p.dataset.w, ph = p.dataset.h;
+      var isFill = p.dataset.fill === '1';
+      if (isFill){
+        p.classList.toggle('active', !view.width && !view.height);
+      } else if (pw && ph){
+        p.classList.toggle('active',
+          Number(view.width) === Number(pw) && Number(view.height) === Number(ph));
+      }
+    });
+  }
+
+  document.querySelectorAll('.preset').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (btn.dataset.fill === '1'){
+        inW.value = '';
+        inH.value = '';
+      } else {
+        inW.value = btn.dataset.w;
+        inH.value = btn.dataset.h;
+      }
+      clearTimeout(inputTimer);
+      readInputsAndApply();
+      setPresetActive();
+    });
+  });
+
+  /* ============ Modo de visualización ============ */
+  document.querySelectorAll('.mode-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      displayMode = btn.dataset.mode === 'actual' ? 'actual' : 'fit';
+      document.querySelectorAll('.mode-btn').forEach(function(b){
+        b.classList.toggle('active', b === btn);
+      });
+      saveState();
+      applyView();
+    });
+  });
+
+  function syncModeButtons(){
+    document.querySelectorAll('.mode-btn').forEach(function(b){
+      b.classList.toggle('active', b.dataset.mode === displayMode);
+    });
+  }
+
+  /* ============ Init ============ */
+  loadState();
+
+  var saved = null;
+  try { saved = localStorage.getItem('svg-editor-content'); } catch(_){}
+  editor.value = saved != null ? saved : EJEMPLO;
+
+  inW.value = view.width != null ? view.width : '';
+  inH.value = view.height != null ? view.height : '';
+  setPresetActive();
+  syncModeButtons();
+
+  syncViewport();     // fija --app-h y llama a applyView
+  render();
+  applyView();
+
+  setTimeout(function(){ syncViewport(); }, 60);
+  setTimeout(function(){ syncViewport(); }, 300);
+
+})();
+</script>
+</body>
+</html>
