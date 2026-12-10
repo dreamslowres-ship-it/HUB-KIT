@@ -81,7 +81,7 @@
     },
     {
       "id": "05App",
-      "name": "Svg code by box",
+      "name": "SVG Editor By Box",
       "description": "Codea svg crudo con previsualización en tiempo real",
       "folder": "Hub/05App",
       "entry": "index.html",
