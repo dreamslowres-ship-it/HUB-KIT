@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, interactive-widget=resizes-content">
 <meta name="theme-color" content="#ffffff">
 <title>SVG Editor</title>
 <script>
@@ -30,6 +30,8 @@
     --accent:#16a34a;
     --grid:radial-gradient(#e5e5e5 1px, transparent 1px);
     --modal-bg:rgba(0,0,0,.45);
+    --primary-bg:#111; --primary-text:#fff;
+    --primary-bg-active:#333;
   }
   [data-theme="dark"] {
     --bg:#0a0a0a; --bg-2:#0f0f0f; --bg-3:#151515;
@@ -48,8 +50,9 @@
     --accent:#4ade80;
     --grid:radial-gradient(#1a1a1a 1px, transparent 1px);
     --modal-bg:rgba(0,0,0,.7);
+    --primary-bg:#ededed; --primary-text:#0a0a0a;
+    --primary-bg-active:#aaa;
   }
-
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html, body {
     margin:0; padding:0; width:100%; height:100%;
@@ -58,339 +61,210 @@
     background:var(--bg); color:var(--text);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   }
-
   .app {
-    position: fixed;
-    top: var(--app-y, 0);
-    left: 0; right: 0;
-    height: 100vh;
-    height: var(--app-h, 100dvh);
-    display: flex; flex-direction: column;
-    background: var(--bg);
+    position: fixed; top: var(--app-y, 0); left: 0; right: 0;
+    height: 100vh; height: var(--app-h, 100dvh);
+    display: flex; flex-direction: column; background: var(--bg);
   }
-
-  /* ---------- Header ---------- */
   header {
-    flex: 0 0 44px;
-    display: flex; align-items: center; gap: 4px;
-    padding: 0 8px;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg);
+    flex: 0 0 44px; display: flex; align-items: center; gap: 4px;
+    padding: 0 8px; border-bottom: 1px solid var(--border); background: var(--bg);
   }
-  .brand {
-    font-size: 11px; font-weight: 700;
-    letter-spacing: .12em; text-transform: uppercase;
-    color: var(--text);
-  }
+  .brand { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text); }
   .brand em { font-style: normal; color: var(--text-dim); font-weight: 500; }
   .spacer { flex: 1; }
-
   button.icon {
     width: 28px; height: 28px; flex: 0 0 28px;
     display: grid; place-items: center;
-    border: 1px solid var(--btn-border);
-    border-radius: 3px;
-    background: var(--bg);
-    color: var(--btn-text);
-    padding: 0; cursor: pointer;
+    border: 1px solid var(--btn-border); border-radius: 3px;
+    background: var(--bg); color: var(--btn-text); padding: 0; cursor: pointer;
     touch-action: manipulation;
     transition: background-color .1s, color .1s, border-color .1s;
   }
-  button.icon:active {
-    background: var(--active-bg);
-    color: var(--active-text);
-    border-color: var(--active-bg);
-  }
+  button.icon:active { background: var(--active-bg); color: var(--active-text); border-color: var(--active-bg); }
   button.icon svg { width: 15px; height: 15px; display: block; }
-  button.icon[data-active="true"] {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
+  button.icon[data-active="true"] { border-color: var(--accent); color: var(--accent); }
   [data-theme="light"] .icon-moon { display: none; }
   [data-theme="dark"]  .icon-sun  { display: none; }
-
-  /* ---------- Preview con viewport emulado ---------- */
   #preview {
-    flex: 1 1 auto;
-    min-height: 40px;
-    position: relative;
-    overflow: hidden;
-    background-color: var(--preview-bg);
-    background-image: var(--grid);
-    background-size: 16px 16px;
-    padding: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    flex: 1 1 auto; min-height: 60px; position: relative; overflow: hidden;
+    background-color: var(--preview-bg); background-image: var(--grid);
+    background-size: 16px 16px; padding: 8px;
+    display: flex; align-items: center; justify-content: center;
   }
-  #preview.scroll-mode {
-    display: block;
-    overflow: auto;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
-  }
-  #stageWrap {
-    position: relative;
-    flex: 0 0 auto;
-    /* tamaño seteado por JS: emulated * scale */
-  }
+  #preview.scroll-mode { display: block; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  #stageWrap { position: relative; flex: 0 0 auto; }
   #stage {
-    position: absolute;
-    top: 0; left: 0;
-    transform-origin: top left;
-    background: var(--stage-bg);
-    box-shadow: 0 0 0 1px var(--stage-border);
-    overflow: hidden;
+    position: absolute; top: 0; left: 0; transform-origin: top left;
+    background: var(--stage-bg); box-shadow: 0 0 0 1px var(--stage-border); overflow: hidden;
   }
-  #stage > svg {
-    display: block;
-    /* No forzamos width/height: respetamos los atributos del SVG */
-  }
-
-  /* ---------- Divider ---------- */
+  #stage > svg { display: block; }
   #divider {
-    flex: 0 0 14px;
-    display: grid; place-items: center;
-    cursor: row-resize;
-    background: var(--divider-bg);
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
+    flex: 0 0 14px; display: grid; place-items: center; cursor: row-resize;
+    background: var(--divider-bg); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
     touch-action: none;
   }
-  #divider::before {
-    content: ""; width: 44px; height: 3px;
-    border-radius: 2px; background: var(--divider-handle);
-  }
+  #divider::before { content: ""; width: 44px; height: 3px; border-radius: 2px; background: var(--divider-handle); }
   #divider:active::before { background: var(--text); }
-
-  /* ---------- Editor ---------- */
-  #editorWrap {
-    flex: 0 1 38%;
-    min-height: 40px;
-    display: flex; flex-direction: column;
-    min-width: 0; background: var(--bg);
-  }
+  #editorWrap { flex: 0 1 38%; min-height: 40px; display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
   #editor {
-    flex: 1 1 auto;
-    width: 100%; min-height: 0;
-    border: 0; outline: 0; resize: none;
-    padding: 10px 12px;
-    background: var(--bg);
-    color: var(--text);
+    flex: 1 1 auto; width: 100%; min-height: 0;
+    border: 0; outline: 0; resize: none; padding: 10px 12px;
+    background: var(--bg); color: var(--text);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 13px; line-height: 1.55;
-    tab-size: 2;
-    -webkit-user-select: text;
-    overscroll-behavior: contain;
+    font-size: 13px; line-height: 1.55; tab-size: 2;
+    -webkit-user-select: text; overscroll-behavior: contain;
   }
   #status {
-    flex: 0 0 22px;
-    display: flex; align-items: center;
+    flex: 0 0 22px; display: flex; align-items: center;
     padding: 0 10px calc(env(safe-area-inset-bottom) / 2) 10px;
-    font-family: ui-monospace, monospace;
-    font-size: 11px;
-    color: var(--status-text);
-    background: var(--status-bg);
+    font-family: ui-monospace, monospace; font-size: 11px;
+    color: var(--status-text); background: var(--status-bg);
     border-top: 1px solid var(--border-2);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  #status.err {
-    color: var(--err-text);
-    background: var(--err-bg);
-    border-top-color: var(--err-border);
-  }
-
-  /* ---------- Modal ---------- */
+  #status.err { color: var(--err-text); background: var(--err-bg); border-top-color: var(--err-border); }
   .modal {
-    position: fixed; inset: 0;
-    z-index: 60;
-    background: var(--modal-bg);
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 16px;
-    overflow-y: auto;
-    opacity: 0; visibility: hidden;
-    transition: opacity .15s, visibility 0s .15s;
+    position: fixed; inset: 0; z-index: 60; background: var(--modal-bg);
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 16px; overflow-y: auto;
+    opacity: 0; visibility: hidden; transition: opacity .15s, visibility 0s .15s;
   }
-  .modal.open {
-    opacity: 1; visibility: visible;
-    transition: opacity .15s, visibility 0s 0s;
-  }
+  .modal.open { opacity: 1; visibility: visible; transition: opacity .15s, visibility 0s 0s; }
   .modal-sheet {
-    margin: auto;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    max-width: 400px;
-    width: 100%;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
-    overflow: hidden;
+    margin: auto; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; max-width: 400px; width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35); overflow: hidden;
   }
   .modal-header {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 8px 8px 12px;
-    border-bottom: 1px solid var(--border);
-    font-size: 11px; font-weight: 700;
-    letter-spacing: .12em; text-transform: uppercase;
-    color: var(--text);
+    padding: 8px 8px 8px 12px; border-bottom: 1px solid var(--border);
+    font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text);
   }
   .modal-body { padding: 14px 14px 18px; }
   .field-label {
-    font-size: 10px; font-weight: 700;
-    letter-spacing: .12em; text-transform: uppercase;
-    color: var(--text-dim);
-    margin: 0 0 8px;
+    font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--text-dim); margin: 0 0 8px;
   }
   .field-label.mt { margin-top: 16px; }
-  .size-inputs {
-    display: flex; align-items: center; gap: 6px;
-  }
+  .size-inputs { display: flex; align-items: center; gap: 6px; }
   .size-inputs input {
-    flex: 1 1 0; min-width: 0;
-    height: 36px;
-    padding: 0 8px;
-    border: 1px solid var(--btn-border);
-    border-radius: 3px;
-    background: var(--bg);
-    color: var(--text);
-    font-family: ui-monospace, monospace;
-    font-size: 14px;
-    outline: none;
-    -webkit-appearance: none;
-    appearance: none;
-    -moz-appearance: textfield;
+    flex: 1 1 0; min-width: 0; height: 36px; padding: 0 8px;
+    border: 1px solid var(--btn-border); border-radius: 3px;
+    background: var(--bg); color: var(--text);
+    font-family: ui-monospace, monospace; font-size: 14px; outline: none;
+    -webkit-appearance: none; appearance: none; -moz-appearance: textfield;
   }
   .size-inputs input::-webkit-outer-spin-button,
-  .size-inputs input::-webkit-inner-spin-button {
-    -webkit-appearance: none; margin: 0;
-  }
+  .size-inputs input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .size-inputs input:focus { border-color: var(--text); }
   .size-inputs .x, .size-inputs .unit {
     color: var(--text-dim); font-size: 13px;
-    font-family: ui-monospace, monospace;
-    flex: 0 0 auto;
+    font-family: ui-monospace, monospace; flex: 0 0 auto;
   }
   .size-inputs .unit { font-size: 11px; }
-
-  .presets {
-    display: flex; flex-wrap: wrap; gap: 6px;
-  }
-  .preset {
-    height: 30px;
-    padding: 0 10px;
-    border: 1px solid var(--btn-border);
-    border-radius: 3px;
-    background: var(--bg);
-    color: var(--btn-text);
-    font-size: 12px;
-    font-family: inherit;
-    cursor: pointer;
-    touch-action: manipulation;
+  .presets, .scale-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .preset, .scale-presets button {
+    height: 30px; padding: 0 10px;
+    border: 1px solid var(--btn-border); border-radius: 3px;
+    background: var(--bg); color: var(--btn-text); font-size: 12px; font-family: inherit;
+    cursor: pointer; touch-action: manipulation;
     transition: background-color .1s, color .1s, border-color .1s;
   }
-  .preset:active,
-  .preset.active {
-    background: var(--active-bg);
-    color: var(--active-text);
-    border-color: var(--active-bg);
+  .preset:active, .preset.active,
+  .scale-presets button:active, .scale-presets button.active {
+    background: var(--active-bg); color: var(--active-text); border-color: var(--active-bg);
   }
-
-  .mode-toggle {
-    display: flex;
-    border: 1px solid var(--btn-border);
-    border-radius: 3px;
-    overflow: hidden;
-  }
+  .mode-toggle { display: flex; border: 1px solid var(--btn-border); border-radius: 3px; overflow: hidden; }
   .mode-btn {
-    flex: 1;
-    height: 32px;
-    border: 0;
-    background: var(--bg);
-    color: var(--btn-text);
-    font-family: inherit;
-    font-size: 12px;
-    cursor: pointer;
-    touch-action: manipulation;
+    flex: 1; height: 32px; border: 0; background: var(--bg); color: var(--btn-text);
+    font-family: inherit; font-size: 12px; cursor: pointer; touch-action: manipulation;
     transition: background-color .1s, color .1s;
   }
-  .mode-btn.active {
-    background: var(--active-bg);
-    color: var(--active-text);
+  .mode-btn.active { background: var(--active-bg); color: var(--active-text); }
+  .mode-btn + .mode-btn { border-left: 1px solid var(--btn-border); }
+  .format-tabs { display: flex; border: 1px solid var(--btn-border); border-radius: 3px; overflow: hidden; }
+  .format-btn {
+    flex: 1; height: 34px; border: 0; background: var(--bg); color: var(--btn-text);
+    font-family: inherit; font-size: 12px; font-weight: 600;
+    cursor: pointer; touch-action: manipulation;
+    transition: background-color .1s, color .1s;
   }
-  .mode-btn + .mode-btn {
-    border-left: 1px solid var(--btn-border);
+  .format-btn.active { background: var(--active-bg); color: var(--active-text); }
+  .format-btn + .format-btn { border-left: 1px solid var(--btn-border); }
+  .format-options { display: none; }
+  .format-options.visible { display: block; }
+  .range-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .range-row input[type="range"] {
+    flex: 1; -webkit-appearance: none; appearance: none;
+    height: 28px; background: transparent; outline: none;
   }
-
-  .hint {
-    margin-top: 14px;
-    font-size: 11px;
-    color: var(--text-dim);
-    line-height: 1.55;
+  .range-row input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: var(--btn-border); border-radius: 2px; }
+  .range-row input[type="range"]::-moz-range-track { height: 3px; background: var(--btn-border); border-radius: 2px; }
+  .range-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 16px; height: 16px; background: var(--active-bg);
+    border-radius: 50%; border: 0; margin-top: -7px;
   }
-
-  /* ---------- Manual ---------- */
+  .range-row input[type="range"]::-moz-range-thumb {
+    width: 16px; height: 16px; background: var(--active-bg);
+    border-radius: 50%; border: 0;
+  }
+  .range-row .val {
+    font-family: ui-monospace, monospace; font-size: 12px;
+    color: var(--text); min-width: 38px; text-align: right;
+  }
+  .btn-primary {
+    width: 100%; height: 40px; margin-top: 18px;
+    border: 1px solid var(--primary-bg); border-radius: 3px;
+    background: var(--primary-bg); color: var(--primary-text);
+    font-family: inherit; font-size: 13px; font-weight: 700;
+    letter-spacing: .06em; text-transform: uppercase;
+    cursor: pointer; touch-action: manipulation;
+    transition: background-color .1s;
+  }
+  .btn-primary:active { background: var(--primary-bg-active); }
+  .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+  .progress-bar {
+    margin-top: 12px; height: 4px; background: var(--btn-border);
+    border-radius: 2px; overflow: hidden;
+  }
+  .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width .15s; }
+  .hint { margin-top: 14px; font-size: 11px; color: var(--text-dim); line-height: 1.55; }
   #manual {
-    position: fixed;
-    top: var(--app-y, 0);
-    left: 0; right: 0;
-    height: 100vh;
-    height: var(--app-h, 100dvh);
-    z-index: 50;
-    background: var(--bg);
-    display: none;
-    flex-direction: column;
+    position: fixed; top: var(--app-y, 0); left: 0; right: 0;
+    height: 100vh; height: var(--app-h, 100dvh);
+    z-index: 50; background: var(--bg); display: none; flex-direction: column;
   }
   #manual.open { display: flex; }
   #manual header { background: var(--bg); }
   #manualBody {
-    flex: 1 1 auto;
-    overflow: auto;
-    -webkit-overflow-scrolling: touch;
+    flex: 1 1 auto; overflow: auto; -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     padding: 16px 16px calc(60px + env(safe-area-inset-bottom));
-    font-size: 14px; line-height: 1.65;
-    color: var(--text);
+    font-size: 14px; line-height: 1.65; color: var(--text);
   }
   #manualBody h2 {
-    font-size: 11px; letter-spacing: .12em;
-    text-transform: uppercase;
-    color: var(--text-dim);
-    margin: 30px 0 10px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--border);
-    font-weight: 700;
+    font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--text-dim); margin: 30px 0 10px; padding-bottom: 6px;
+    border-bottom: 1px solid var(--border); font-weight: 700;
   }
   #manualBody h2:first-child { margin-top: 0; }
-  #manualBody h3 {
-    font-size: 14px; margin: 18px 0 6px;
-    font-weight: 700; color: var(--text);
-  }
+  #manualBody h3 { font-size: 14px; margin: 18px 0 6px; font-weight: 700; color: var(--text); }
   #manualBody p { margin: 0 0 10px; }
   #manualBody ul { margin: 0 0 12px; padding-left: 18px; }
   #manualBody li { margin: 4px 0; }
   #manualBody code {
-    font-family: ui-monospace, monospace;
-    font-size: 12px;
-    background: var(--code-bg);
-    color: var(--code-text);
+    font-family: ui-monospace, monospace; font-size: 12px;
+    background: var(--code-bg); color: var(--code-text);
     padding: 1px 4px; border-radius: 3px;
   }
   #manualBody pre {
-    position: relative;
-    background: var(--pre-bg);
-    color: var(--pre-text);
-    padding: 10px 12px;
-    border-radius: 4px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    font-size: 12px; line-height: 1.55;
-    margin: 0 0 14px;
-    cursor: pointer;
-    outline: 2px solid transparent;
-    outline-offset: 2px;
-    transition: outline-color .18s;
+    position: relative; background: var(--pre-bg); color: var(--pre-text);
+    padding: 10px 12px; border-radius: 4px; overflow-x: auto;
+    -webkit-overflow-scrolling: touch; font-size: 12px; line-height: 1.55;
+    margin: 0 0 14px; cursor: pointer; outline: 2px solid transparent;
+    outline-offset: 2px; transition: outline-color .18s;
     -webkit-user-select: none; user-select: none;
   }
   #manualBody pre.copied { outline-color: var(--accent); }
@@ -399,50 +273,37 @@
     -webkit-user-select: none; user-select: none;
   }
   #manualBody strong { color: var(--text); }
-
-  /* ---------- Toast ---------- */
   #toast {
-    position: fixed;
-    bottom: calc(20px + env(safe-area-inset-bottom));
-    left: 50%;
-    transform: translateX(-50%) translateY(20px);
-    background: var(--toast-bg);
-    color: var(--toast-text);
-    padding: 8px 16px;
-    border-radius: 4px;
+    position: fixed; bottom: calc(20px + env(safe-area-inset-bottom));
+    left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--toast-bg); color: var(--toast-text);
+    padding: 8px 16px; border-radius: 4px;
     font-size: 12px; font-weight: 500;
     opacity: 0; pointer-events: none;
     transition: opacity .2s, transform .2s;
-    z-index: 100;
-    white-space: nowrap;
-    max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+    z-index: 100; white-space: nowrap; max-width: 90vw;
+    overflow: hidden; text-overflow: ellipsis;
   }
-  #toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   header, #editor, #status, #preview, #divider, #stage,
   button.icon, #manual, #manualBody, .modal-sheet,
-  .preset, .mode-btn, .size-inputs input {
+  .preset, .mode-btn, .format-btn, .size-inputs input,
+  .range-row input[type="range"] {
     transition: background-color .2s, color .2s, border-color .2s;
   }
 </style>
 </head>
 <body>
 <div class="app">
-
   <header>
     <div class="brand">SVG <em>Editor</em></div>
     <div class="spacer"></div>
-
     <button class="icon" id="btnManual" title="Manual" aria-label="Manual">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
         <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
       </svg>
     </button>
-
     <button class="icon" id="btnImport" title="Importar SVG" aria-label="Importar SVG">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -450,7 +311,6 @@
         <line x1="12" y1="3" x2="12" y2="15"/>
       </svg>
     </button>
-
     <button class="icon" id="btnSave" title="Guardar proyecto" aria-label="Guardar proyecto">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
@@ -458,15 +318,13 @@
         <polyline points="7 3 7 8 15 8"/>
       </svg>
     </button>
-
-    <button class="icon" id="btnDownload" title="Descargar SVG" aria-label="Descargar SVG">
+    <button class="icon" id="btnDownload" title="Exportar" aria-label="Exportar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
         <polyline points="7 10 12 15 17 10"/>
         <line x1="12" y1="15" x2="12" y2="3"/>
       </svg>
     </button>
-
     <button class="icon" id="btnSettings" title="Viewport" aria-label="Ajustes de viewport">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
@@ -475,7 +333,6 @@
         <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
       </svg>
     </button>
-
     <button class="icon" id="btnTheme" title="Cambiar tema" aria-label="Cambiar tema">
       <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="4"/>
@@ -486,26 +343,17 @@
       </svg>
     </button>
   </header>
-
-  <main id="preview">
-    <div id="stageWrap">
-      <div id="stage"></div>
-    </div>
-  </main>
-
+  <main id="preview"><div id="stageWrap"><div id="stage"></div></div></main>
   <div id="divider"></div>
-
   <section id="editorWrap">
     <textarea id="editor" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Editor SVG"></textarea>
     <div id="status">listo</div>
   </section>
-
 </div>
 
 <input type="file" id="fileInput" accept=".svg,image/svg+xml" hidden>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<!-- ============ MODAL AJUSTES DE VIEWPORT ============ -->
 <div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-label="Ajustes de viewport">
   <div class="modal-sheet">
     <div class="modal-header">
@@ -519,12 +367,11 @@
     <div class="modal-body">
       <div class="field-label">Ancho × alto del lienzo</div>
       <div class="size-inputs">
-        <input type="number" id="inW" min="1" max="20000" step="1" placeholder="—" inputmode="numeric" aria-label="Ancho en píxeles">
+        <input type="number" id="inW" min="1" max="20000" step="1" placeholder="—" inputmode="numeric">
         <span class="x">×</span>
-        <input type="number" id="inH" min="1" max="20000" step="1" placeholder="—" inputmode="numeric" aria-label="Alto en píxeles">
+        <input type="number" id="inH" min="1" max="20000" step="1" placeholder="—" inputmode="numeric">
         <span class="unit">px</span>
       </div>
-
       <div class="field-label mt">Presets</div>
       <div class="presets">
         <button class="preset" data-fill="1">Ajustar</button>
@@ -536,21 +383,93 @@
         <button class="preset" data-w="1920" data-h="1080">HD</button>
         <button class="preset" data-w="3840" data-h="2160">4K</button>
       </div>
-
       <div class="field-label mt">Modo de visualización</div>
       <div class="mode-toggle">
         <button class="mode-btn active" data-mode="fit">Ajustar</button>
         <button class="mode-btn" data-mode="actual">1:1</button>
       </div>
-
       <div class="hint">
-        El SVG se renderiza dentro de este viewport emulado. Con «Ajustar» el viewport se escala para que quepa entero en pantalla. Con «1:1» se muestra a escala real en píxeles; si no entra, desplazate con el dedo. Dejá los dos campos vacíos (o tocá «Ajustar») para que el lienzo coincida con el área de vista.
+        El SVG se renderiza dentro de este viewport emulado. Con «Ajustar» el viewport se escala para que quepa entero en pantalla. Con «1:1» se muestra a escala real en píxeles; si no entra, desplazate con el dedo.
       </div>
     </div>
   </div>
 </div>
 
-<!-- ============ MANUAL ============ -->
+<div id="exportModal" class="modal" role="dialog" aria-modal="true" aria-label="Exportar imagen">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span>Exportar</span>
+      <button class="icon" id="btnExportClose" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field-label">Formato</div>
+      <div class="format-tabs">
+        <button class="format-btn active" data-format="svg">SVG</button>
+        <button class="format-btn" data-format="png">PNG</button>
+        <button class="format-btn" data-format="webp">WebP</button>
+        <button class="format-btn" data-format="gif">GIF</button>
+      </div>
+      <div id="exportSizeSection" style="display:none">
+        <div class="field-label mt">Tamaño de salida</div>
+        <div class="size-inputs">
+          <input type="number" id="expW" min="1" max="4000" step="1" inputmode="numeric" placeholder="auto">
+          <span class="x">×</span>
+          <input type="number" id="expH" min="1" max="4000" step="1" inputmode="numeric" placeholder="auto">
+          <span class="unit">px</span>
+        </div>
+        <div class="scale-presets">
+          <button type="button" data-scale="0.5">0.5x</button>
+          <button type="button" data-scale="1">1x</button>
+          <button type="button" data-scale="2">2x</button>
+          <button type="button" data-scale="3">3x</button>
+          <button type="button" data-scale="4">4x</button>
+        </div>
+      </div>
+      <div class="format-options" data-format="webp">
+        <div class="field-label mt">Calidad</div>
+        <div class="range-row">
+          <input type="range" id="webpQuality" min="1" max="100" value="90">
+          <span class="val" id="webpQualityVal">90%</span>
+        </div>
+      </div>
+      <div class="format-options" data-format="gif">
+        <div class="field-label mt">Colores</div>
+        <div class="range-row">
+          <input type="range" id="gifColors" min="2" max="256" step="2" value="128">
+          <span class="val" id="gifColorsVal">128</span>
+        </div>
+        <div class="field-label mt">Duración</div>
+        <div class="range-row">
+          <input type="range" id="gifDuration" min="1" max="15" step="1" value="3">
+          <span class="val" id="gifDurationVal">3s</span>
+        </div>
+        <div class="field-label mt">Cuadros por segundo</div>
+        <div class="mode-toggle" id="gifFpsGroup">
+          <button class="mode-btn" data-fps="5">5</button>
+          <button class="mode-btn active" data-fps="10">10</button>
+          <button class="mode-btn" data-fps="15">15</button>
+          <button class="mode-btn" data-fps="20">20</button>
+        </div>
+        <div class="hint" style="margin-top:10px">
+          Si el SVG tiene animación (<code>&lt;animate&gt;</code> o CSS <code>@keyframes</code>), se captura en tiempo real. Máximo 100 cuadros y 2000 px por lado. La calidad depende de colores y FPS.
+        </div>
+      </div>
+      <div class="format-options" data-format="svg">
+        <p class="hint">Descarga el código SVG tal cual está en el editor. Sin pérdida, escalable, editable.</p>
+      </div>
+      <button class="btn-primary" id="btnExportDo">Exportar</button>
+      <div class="progress-bar" id="exportProgress" style="display:none">
+        <div class="progress-fill" id="exportProgressFill"></div>
+      </div>
+      <div class="hint" id="exportStatus" style="min-height:16px; margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
 <div id="manual" role="dialog" aria-modal="true" aria-label="Manual SVG">
   <header>
     <div class="brand">Manual <em>SVG</em></div>
@@ -562,118 +481,61 @@
     </button>
   </header>
   <div id="manualBody">
-
     <h2>1. Qué es SVG</h2>
-    <p>SVG (<em>Scalable Vector Graphics</em>) es un formato de imagen vectorial escrito en XML, o sea, en texto plano. No guarda píxeles: guarda instrucciones geométricas como «dibujá un rectángulo en (20,20) de 160×80». Por eso se puede ampliar sin perder nitidez y se puede editar con cualquier editor de texto.</p>
-    <p>Todo dibujo vive dentro de una etiqueta raíz <code>&lt;svg&gt;</code>. Si podés escribir HTML, podés escribir SVG.</p>
+    <p>SVG (<em>Scalable Vector Graphics</em>) es un formato de imagen vectorial escrito en XML. No guarda píxeles: guarda instrucciones geométricas como «dibujá un rectángulo en (20,20) de 160×80». Se amplía sin perder nitidez y se edita con cualquier editor de texto.</p>
 
     <h2>2. Estructura mínima</h2>
     <pre><code>&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"&gt;
   &lt;rect x="10" y="10" width="180" height="100"
         fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/&gt;
 &lt;/svg&gt;</code></pre>
-    <ul>
-      <li><strong>xmlns</strong>: el espacio de nombres. Obligatorio si el archivo se abre solo (fuera del HTML).</li>
-      <li><strong>viewBox</strong>: el sistema de coordenadas interno. Es lo más importante.</li>
-      <li>Sin <code>width</code>/<code>height</code>, el SVG ocupa el 100% de su contenedor.</li>
-    </ul>
 
-    <h2>3. viewBox: el sistema de coordenadas</h2>
-    <p>Sintaxis: <code>viewBox="minX minY ancho alto"</code>. Define qué porción del plano se ve y cómo se escala al contenedor.</p>
-    <ul>
-      <li><code>viewBox="0 0 100 100"</code>: el origen (0,0) está arriba a la izquierda y el ancho visible es 100 unidades.</li>
-      <li>El eje <strong>X</strong> crece hacia la derecha y el eje <strong>Y</strong> crece <strong>hacia abajo</strong> (al revés que en matemática).</li>
-      <li>El contenido se escala solo, manteniendo la proporción (<code>preserveAspectRatio="xMidYMid meet"</code> por defecto).</li>
-      <li>Truco: usá números redondos (100, 200, 400) como sistema de coordenadas y dejá que el navegador escale.</li>
-    </ul>
+    <h2>3. viewBox</h2>
+    <p><code>viewBox="minX minY ancho alto"</code>. Define el sistema de coordenadas interno. El eje <strong>Y</strong> crece hacia abajo.</p>
 
     <h2>4. Formas básicas</h2>
-    <h3>Rectángulo — <code>&lt;rect&gt;</code></h3>
-    <pre><code>&lt;rect x="10" y="10" width="120" height="60"
-      rx="6" ry="6" fill="#fff" stroke="#333"/&gt;</code></pre>
-    <p><code>rx</code>/<code>ry</code> redondean las esquinas (con uno alcanza).</p>
+    <pre><code>&lt;rect x="10" y="10" width="120" height="60" rx="6"/&gt;
+&lt;circle cx="50" cy="50" r="30" fill="tomato"/&gt;
+&lt;ellipse cx="80" cy="50" rx="60" ry="30" fill="teal"/&gt;
+&lt;line x1="10" y1="10" x2="90" y2="60" stroke="#111"/&gt;
+&lt;polyline points="10,50 30,20 50,50" fill="none" stroke="#111"/&gt;
+&lt;polygon points="50,10 90,90 10,90" fill="#fde68a"/&gt;</code></pre>
 
-    <h3>Círculo y elipse</h3>
-    <pre><code>&lt;circle cx="50" cy="50" r="30" fill="tomato"/&gt;
-&lt;ellipse cx="80" cy="50" rx="60" ry="30" fill="teal"/&gt;</code></pre>
-
-    <h3>Línea</h3>
-    <pre><code>&lt;line x1="10" y1="10" x2="90" y2="60"
-      stroke="#111" stroke-width="2"/&gt;</code></pre>
-
-    <h3>Polilínea y polígono</h3>
-    <pre><code>&lt;polyline points="10,50 30,20 50,50 70,20" fill="none" stroke="#111"/&gt;
-&lt;polygon points="50,10 90,90 10,90" fill="#fde68a" stroke="#b45309"/&gt;</code></pre>
-    <p><code>polyline</code> queda abierta; <code>polygon</code> cierra el contorno automáticamente.</p>
-
-    <h2>5. Estilos y atributos de presentación</h2>
+    <h2>5. Estilos</h2>
     <ul>
-      <li><code>fill</code>: color de relleno. Acepta <code>red</code>, <code>#ff0000</code>, <code>rgb(255,0,0)</code> o <code>none</code>.</li>
-      <li><code>stroke</code>: color del borde. <code>none</code> para quitarlo.</li>
-      <li><code>stroke-width</code>: grosor del borde.</li>
-      <li><code>stroke-linecap</code>: <code>butt</code> | <code>round</code> | <code>square</code>.</li>
-      <li><code>stroke-linejoin</code>: <code>miter</code> | <code>round</code> | <code>bevel</code>.</li>
-      <li><code>stroke-dasharray</code>: guiones, ej. <code>"5 3"</code>.</li>
-      <li><code>opacity</code>, <code>fill-opacity</code>, <code>stroke-opacity</code>: de 0 a 1.</li>
+      <li><code>fill</code>, <code>stroke</code>, <code>stroke-width</code>, <code>opacity</code>, <code>stroke-dasharray</code>.</li>
+      <li>Se pueden poner como atributos o en <code>style="..."</code>.</li>
     </ul>
-    <p>Se pueden poner como atributos o dentro de <code>style="fill:#f00;stroke:#00f"</code>, o incluso con CSS externo.</p>
 
     <h2>6. Texto</h2>
     <pre><code>&lt;text x="100" y="55" text-anchor="middle"
-      font-family="sans-serif" font-size="16" fill="#111"&gt;
-  Hola SVG
-&lt;/text&gt;</code></pre>
-    <ul>
-      <li><code>x</code>,<code>y</code> apuntan a la <strong>línea base</strong> del texto, no al borde superior.</li>
-      <li><code>text-anchor</code>: <code>start</code> | <code>middle</code> | <code>end</code> (centra horizontal).</li>
-      <li><code>dominant-baseline="middle"</code> ayuda a centrar vertical.</li>
-      <li>SVG <strong>no</strong> hace salto de línea automático. Para varias líneas usá varios <code>&lt;text&gt;</code> o <code>&lt;tspan x=".." dy=".."&gt;</code>.</li>
-    </ul>
+      font-family="sans-serif" font-size="16"&gt;Hola&lt;/text&gt;</code></pre>
+    <p>SVG no hace salto de línea automático. Para varias líneas usá varios <code>&lt;text&gt;</code> o <code>&lt;tspan&gt;</code>.</p>
 
     <h2>7. Grupos y transformaciones</h2>
     <pre><code>&lt;g transform="translate(20,20) rotate(15)" opacity="0.8"&gt;
   &lt;rect width="60" height="30"/&gt;
-  &lt;text x="30" y="20"&gt;Hola&lt;/text&gt;
 &lt;/g&gt;</code></pre>
-    <ul>
-      <li><code>translate(x,y)</code> mueve, <code>scale(s)</code> escala, <code>rotate(g)</code> gira, <code>rotate(g,cx,cy)</code> gira sobre un punto.</li>
-      <li>Se aplican <strong>en orden</strong>, de izquierda a derecha: no es lo mismo trasladar y luego rotar que al revés.</li>
-      <li><code>&lt;g&gt;</code> agrupa y hereda estilos a sus hijos.</li>
-    </ul>
+    <p>Se aplican en orden, de izquierda a derecha.</p>
 
-    <h2>8. defs, gradientes, marcadores y use</h2>
-    <p><code>&lt;defs&gt;</code> guarda elementos que <strong>no se dibujan</strong> hasta que algo los referencia por <code>id</code>.</p>
+    <h2>8. defs, gradientes, marcadores, use</h2>
     <pre><code>&lt;defs&gt;
   &lt;linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"&gt;
     &lt;stop offset="0" stop-color="#60a5fa"/&gt;
     &lt;stop offset="1" stop-color="#1d4ed8"/&gt;
   &lt;/linearGradient&gt;
 &lt;/defs&gt;
-&lt;rect x="10" y="10" width="100" height="60" fill="url(#g1)"/&gt;</code></pre>
-    <p><strong>Flechas</strong> con <code>&lt;marker&gt;</code>:</p>
-    <pre><code>&lt;defs&gt;
-  &lt;marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5"
-          markerWidth="6" markerHeight="6" orient="auto-start-reverse"&gt;
-    &lt;path d="M0 0 L10 5 L0 10 z" fill="#4f46e5"/&gt;
-  &lt;/marker&gt;
-&lt;/defs&gt;
-&lt;line x1="20" y1="50" x2="180" y2="50"
-      stroke="#4f46e5" stroke-width="2" marker-end="url(#flecha)"/&gt;</code></pre>
-    <p><strong>Reutilizar</strong> con <code>&lt;use href="#id" x=".." y=".."/&gt;</code>.</p>
+&lt;rect width="100" height="60" fill="url(#g1)"/&gt;</code></pre>
+    <p>Flechas con <code>&lt;marker&gt;</code>. Reutilizar con <code>&lt;use href="#id"/&gt;</code>.</p>
 
     <h2>9. El elemento path</h2>
-    <p><code>&lt;path d="..."&gt;</code> dibuja cualquier cosa. Comandos principales:</p>
     <ul>
-      <li><code>M x y</code> — mover el lápiz sin dibujar.</li>
-      <li><code>L x y</code> — línea recta. <code>H x</code> / <code>V y</code> — horizontal / vertical.</li>
-      <li><code>C x1 y1, x2 y2, x y</code> — curva cúbica (2 puntos de control).</li>
-      <li><code>S ...</code> — cúbica suave (continúa la anterior).</li>
-      <li><code>Q x1 y1, x y</code> — cuadrática. <code>T ...</code> — cuadrática suave.</li>
-      <li><code>A rx ry rot large sweep x y</code> — arco de elipse.</li>
-      <li><code>Z</code> — cerrar el trazado.</li>
+      <li><code>M x y</code> — mover.</li>
+      <li><code>L x y</code> / <code>H x</code> / <code>V y</code> — línea recta.</li>
+      <li><code>C</code> — curva cúbica. <code>S</code> — cúbica suave.</li>
+      <li><code>Q</code> / <code>T</code> — cuadrática.</li>
+      <li><code>A</code> — arco. <code>Z</code> — cerrar.</li>
     </ul>
-    <p>Mayúscula = coordenadas absolutas; minúscula = relativas al punto actual. Ejemplo de flecha:</p>
-    <pre><code>&lt;path d="M2 2 L10 6 L2 10 Z" fill="#111"/&gt;</code></pre>
 
     <h2>10. Ejemplo: diagrama de cajas</h2>
     <pre><code>&lt;svg viewBox="0 0 300 140" xmlns="http://www.w3.org/2000/svg"&gt;
@@ -683,15 +545,12 @@
       &lt;path d="M0 0 L10 5 L0 10 z" fill="#4f46e5"/&gt;
     &lt;/marker&gt;
   &lt;/defs&gt;
-
   &lt;rect x="15" y="35" width="100" height="50" rx="6"
         fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/&gt;
   &lt;text x="65" y="65" text-anchor="middle" font-family="sans-serif"
         font-size="15" fill="#312e81"&gt;Inicio&lt;/text&gt;
-
   &lt;line x1="115" y1="60" x2="175" y2="60" stroke="#4f46e5"
         stroke-width="2" marker-end="url(#f)"/&gt;
-
   &lt;rect x="185" y="35" width="100" height="50" rx="6"
         fill="#ecfdf5" stroke="#059669" stroke-width="2"/&gt;
   &lt;text x="235" y="65" text-anchor="middle" font-family="sans-serif"
@@ -700,41 +559,73 @@
 
     <h2>11. Errores comunes</h2>
     <ul>
-      <li><strong>No se dibuja nada</strong>: una etiqueta sin cerrar. SVG exige XML válido: cada <code>&lt;rect&gt;</code> debe cerrarse o autocerrarse con <code>/&gt;</code>.</li>
-      <li><strong>Caracteres especiales</strong>: dentro del texto, <code>&lt;</code> <code>&gt;</code> <code>&amp;</code> deben ir como <code>&amp;lt;</code> <code>&amp;gt;</code> <code>&amp;amp;</code>.</li>
-      <li><strong>Atributos mal escritos</strong>: SVG casi no avisa. Si no ves el borde, revisá <code>stroke</code> (no <code>border</code>).</li>
-      <li><strong>Referencias rotas</strong>: <code>url(#id)</code> sin un <code>id</code> existente = sin relleno.</li>
-      <li><strong>Texto invisible</strong>: las coordenadas quedan fuera del <code>viewBox</code>.</li>
-      <li><strong>Al exportar</strong>: olvidarse el <code>xmlns</code> hace que el archivo no se abra en algunos visores.</li>
-      <li><strong>Formas gigantes o diminutas</strong>: revisá el <code>viewBox</code> y su relación con las coordenadas usadas.</li>
+      <li><strong>No se dibuja nada</strong>: etiqueta sin cerrar. SVG exige XML válido.</li>
+      <li><strong>Caracteres especiales</strong>: <code>&lt;</code> <code>&gt;</code> <code>&amp;</code> deben ir como <code>&amp;lt;</code> <code>&amp;gt;</code> <code>&amp;amp;</code>.</li>
+      <li><strong>Referencias rotas</strong>: <code>url(#id)</code> sin <code>id</code> existente.</li>
+      <li><strong>Al exportar</strong>: olvidarse el <code>xmlns</code>.</li>
     </ul>
 
-    <h2>12. Viewport emulado (esta app)</h2>
-    <p>El botón de esquinas de la cabecera abre el panel de <strong>viewport emulado</strong>. Ahí se define el <strong>ancho × alto en píxeles</strong> del lienzo sobre el que se renderiza el SVG. Es como si probaras la imagen dentro de una ventana de ese tamaño exacto.</p>
+    <h2>12. Viewport emulado</h2>
+    <p>El botón de esquinas abre el panel de viewport. Ahí definís el <strong>ancho × alto en píxeles</strong> del lienzo. Con «Ajustar» se escala para caber en pantalla; con «1:1» se muestra a tamaño real con scroll táctil.</p>
     <ul>
-      <li><strong>Ejemplo:</strong> poné <code>4</code> × <code>4</code> y el SVG se dibuja dentro de un viewport de 4×4 px reales. Con «Ajustar» se muestra ampliado para que puedas verlo; con «1:1» ves los 4×4 px tal cual.</li>
-      <li><strong>Presets</strong>: 4×4, 16×16, Móvil, iPhone, Tablet, HD, 4K.</li>
-      <li><strong>Ajustar</strong> (por defecto): escala el viewport para que quepa entero en pantalla. Útil para ver dibujos grandes (4K) o emulaciones diminutas (1×1).</li>
-      <li><strong>1:1</strong>: muestra el viewport a píxeles reales. Si no entra, desplazate con el dedo para recorrerlo.</li>
-      <li><strong>Ajustar (preset)</strong>: dejá los dos campos vacíos para que el lienzo coincida con el área de vista y el SVG se adapte a ella.</li>
-      <li>Los ajustes se guardan solos en el navegador.</li>
+      <li>Presets: 4×4, 16×16, Móvil, iPhone, Tablet, HD, 4K.</li>
+      <li>Dejá los campos vacíos (o tocá «Ajustar») para que el lienzo coincida con el área de vista.</li>
+      <li>Los ajustes se guardan solos.</li>
     </ul>
 
-    <h2>13. Cómo usar esta app</h2>
+    <h2>13. Exportar</h2>
+    <p>El botón de flecha hacia abajo abre el panel de exportación. Cuatro formatos:</p>
     <ul>
-      <li><strong>Arriba</strong>: vista previa en vivo con fondo cuadriculado.</li>
-      <li><strong>Abajo</strong>: el editor. Los cambios se aplican automáticamente al dejar de escribir.</li>
-      <li><strong>Barra gris del medio</strong>: arrastrala para agrandar el editor o la vista previa.</li>
+      <li><strong>SVG</strong> — vectorial, sin pérdida, escalable. Ideal para logos, íconos, diagramas, impresión.</li>
+      <li><strong>PNG</strong> — rasterizado con transparencia, sin pérdida. Capturas nítidas.</li>
+      <li><strong>WebP</strong> — rasterizado con compresión ajustable. Mejor que PNG en archivos con muchos colores. Calidad 80-90 es buen balance.</li>
+      <li><strong>GIF</strong> — rasterizado con paleta limitada. Único de los cuatro que soporta <strong>animación</strong>.</li>
+    </ul>
+
+    <h3>Ajustes comunes (PNG, WebP, GIF)</h3>
+    <ul>
+      <li><strong>Ancho × alto</strong>: tamaño exacto en píxeles. Se prellena con el viewport emulado o el <code>viewBox</code> del SVG.</li>
+      <li><strong>Presets de escala</strong>: 0.5x, 1x, 2x, 3x, 4x. Multiplican el tamaño base.</li>
+    </ul>
+
+    <h3>WebP</h3>
+    <ul>
+      <li><strong>Calidad</strong>: 1-100. 80-90 es buen balance; 100 es casi sin pérdida.</li>
+      <li>La transparencia se preserva si el navegador soporta WebP con alpha (Chrome, Firefox, Safari 14+). Si no, cae automáticamente a PNG.</li>
+    </ul>
+
+    <h3>GIF — detalles</h3>
+    <ul>
+      <li><strong>Colores</strong>: 2-256. Menos colores = archivo más chico pero más pixelado. 128-256 es buena calidad.</li>
+      <li><strong>Duración</strong>: solo aplica a SVG animados. Cuántos segundos capturar.</li>
+      <li><strong>FPS</strong>: cuadros por segundo (5, 10, 15, 20). Duración × FPS = cantidad de cuadros. Más cuadros = más fluido pero más pesado y más lento de exportar.</li>
+      <li><strong>Límites técnicos</strong>: máximo 100 cuadros y 2000 px por lado, para evitar bloqueos del navegador. Si te pasás, se ajusta automáticamente.</li>
+      <li><strong>Animación</strong>: se captura en tiempo real el SVG renderizado en un <code>&lt;img&gt;</code>. Funciona con SMIL (<code>&lt;animate&gt;</code>) y CSS <code>@keyframes</code>. La captura es aproximada: la duración real puede diferir unos ms del valor pedido.</li>
+      <li><strong>SVG estático</strong>: si no detecta animación, exporta un solo cuadro (GIF de 1 frame).</li>
+      <li><strong>Encoder</strong>: LZW propio con paleta por median-cut por cuadro. Usa LCT por frame (no GCT unificado). Para animaciones con colores estables, configurá ≤ 256 colores.</li>
+    </ul>
+
+    <h3>Consejos</h3>
+    <ul>
+      <li>Logos e íconos → <strong>SVG</strong>.</li>
+      <li>Capturas con transparencia → <strong>PNG</strong>.</li>
+      <li>Fotos y gradientes → <strong>WebP</strong> calidad 85-90.</li>
+      <li>Animaciones simples → <strong>GIF</strong> con 128 colores y 10 FPS.</li>
+      <li>Animaciones con muchas curvas o degradados → mejor <strong>APNG</strong> o <strong>WebP animado</strong> (no soportado acá por ahora).</li>
+    </ul>
+
+    <h2>14. Cómo usar esta app</h2>
+    <ul>
+      <li><strong>Arriba</strong>: vista previa en vivo. <strong>Abajo</strong>: el editor. Los cambios se aplican solos.</li>
+      <li><strong>Barra gris del medio</strong>: arrastrala para redimensionar. Cuando abrís el teclado táctil, el preview se mantiene visible.</li>
+      <li><strong>Tocá cualquier bloque de código oscuro</strong> del manual para copiarlo al portapapeles.</li>
       <li><strong>Tab</strong>: inserta dos espacios.</li>
-      <li><strong>Tocá cualquier bloque de código oscuro</strong> de este manual para copiarlo al portapapeles.</li>
-      <li><strong>Botón de viewport</strong> (esquinas): abre los ajustes de tamaño emulado.</li>
-      <li><strong>Importar</strong> (flecha arriba): carga un archivo <code>.svg</code> desde tu dispositivo.</li>
-      <li><strong>Guardar</strong> (diskette): guarda el proyecto actual y los ajustes de viewport. Se restauran solos.</li>
-      <li><strong>Descargar</strong> (flecha abajo): exporta el contenido a un archivo <code>.svg</code>.</li>
-      <li><strong>Tema</strong> (sol/luna): alterna entre modo día y noche.</li>
-      <li>Si hay un error de sintaxis, la barra inferior se pone roja y la vista conserva el último dibujo válido.</li>
+      <li><strong>Importar</strong>: carga un <code>.svg</code> desde tu dispositivo.</li>
+      <li><strong>Guardar</strong>: guarda el proyecto y los ajustes de viewport en el navegador.</li>
+      <li><strong>Exportar</strong>: abre el panel de exportación.</li>
+      <li><strong>Tema</strong>: alterna día / noche.</li>
+      <li>Errores de sintaxis se muestran en la barra inferior; la vista conserva el último dibujo válido.</li>
     </ul>
-
   </div>
 </div>
 
@@ -757,8 +648,27 @@
 
   var settingsModal = document.getElementById('settingsModal');
   var settingsBtn   = document.getElementById('btnSettings');
-  var inW           = document.getElementById('inW');
-  var inH           = document.getElementById('inH');
+  var inW = document.getElementById('inW');
+  var inH = document.getElementById('inH');
+
+  var exportModal = document.getElementById('exportModal');
+  var exportBtn   = document.getElementById('btnDownload');
+  var expW = document.getElementById('expW');
+  var expH = document.getElementById('expH');
+  var webpQuality = document.getElementById('webpQuality');
+  var webpQualityVal = document.getElementById('webpQualityVal');
+  var gifColors = document.getElementById('gifColors');
+  var gifColorsVal = document.getElementById('gifColorsVal');
+  var gifDuration = document.getElementById('gifDuration');
+  var gifDurationVal = document.getElementById('gifDurationVal');
+  var btnExportDo = document.getElementById('btnExportDo');
+  var exportProgress = document.getElementById('exportProgress');
+  var exportProgressFill = document.getElementById('exportProgressFill');
+  var exportStatus = document.getElementById('exportStatus');
+
+  var currentFormat = 'svg';
+  var currentExporting = false;
+  var gifFps = 10;
 
   var EJEMPLO = [
     '<svg viewBox="0 0 300 140" xmlns="http://www.w3.org/2000/svg">',
@@ -784,14 +694,10 @@
     '</svg>'
   ].join('\n');
 
-  /* ============ Estado de viewport ============ */
-  // view.width / view.height: null = "ajustar al área de vista"
   var view = { width: null, height: null };
-  var displayMode = 'fit'; // 'fit' | 'actual'
+  var displayMode = 'fit';
   var lastScale = 1;
-  var lastEmulated = { w: 0, h: 0 };
 
-  /* ============ Persistencia ============ */
   function loadState(){
     try {
       var s = localStorage.getItem('svg-editor-view');
@@ -799,15 +705,9 @@
         var o = JSON.parse(s);
         if (o && typeof o === 'object'){
           var w = Number(o.width), h = Number(o.height);
-          if (Number.isFinite(w) && w >= 1 && w <= 20000){
-            view.width = Math.round(w);
-          }
-          if (Number.isFinite(h) && h >= 1 && h <= 20000){
-            view.height = Math.round(h);
-          }
-          if (o.displayMode === 'fit' || o.displayMode === 'actual'){
-            displayMode = o.displayMode;
-          }
+          if (Number.isFinite(w) && w >= 1 && w <= 20000) view.width = Math.round(w);
+          if (Number.isFinite(h) && h >= 1 && h <= 20000) view.height = Math.round(h);
+          if (o.displayMode === 'fit' || o.displayMode === 'actual') displayMode = o.displayMode;
         }
       }
     } catch(_){}
@@ -816,37 +716,28 @@
   function saveState(){
     try {
       localStorage.setItem('svg-editor-view', JSON.stringify({
-        width: view.width,
-        height: view.height,
-        displayMode: displayMode
+        width: view.width, height: view.height, displayMode: displayMode
       }));
     } catch(_){}
   }
 
-  /* ============ Toast ============ */
   var toastTimer;
   function toast(msg){
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 1800);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 1900);
   }
 
-  /* ============ Apply view (viewport emulado) ============ */
   function applyView(){
     var rect = preview.getBoundingClientRect();
-    var pad = 16; // padding del #preview
+    var pad = 16;
     var availW = Math.max(8, rect.width - pad);
     var availH = Math.max(8, rect.height - pad);
-
     var ew, eh, scale;
-
     if (view.width && view.height){
-      // Modo emulado
-      ew = view.width;
-      eh = view.height;
+      ew = view.width; eh = view.height;
       settingsBtn.setAttribute('data-active', 'true');
-
       if (displayMode === 'fit'){
         scale = Math.min(availW / ew, availH / eh);
         if (!isFinite(scale) || scale <= 0) scale = 1;
@@ -854,33 +745,21 @@
         scale = 1;
       }
     } else {
-      // Modo "ajustar al área de vista": el viewport coincide con el área
-      ew = Math.floor(availW);
-      eh = Math.floor(availH);
-      scale = 1;
+      ew = Math.floor(availW); eh = Math.floor(availH); scale = 1;
       settingsBtn.removeAttribute('data-active');
     }
-
     lastScale = scale;
-    lastEmulated.w = ew;
-    lastEmulated.h = eh;
-
     stage.style.width  = ew + 'px';
     stage.style.height = eh + 'px';
     stage.style.transform = 'scale(' + scale + ')';
-
     stageWrap.style.width  = (ew * scale) + 'px';
     stageWrap.style.height = (eh * scale) + 'px';
-
-    // Scroll mode para 1:1 con viewport grande
     var needsScroll = (displayMode === 'actual' && view.width && view.height
                       && (ew * scale > availW + 0.5 || eh * scale > availH + 0.5));
     preview.classList.toggle('scroll-mode', needsScroll);
-
     updateStatus();
   }
 
-  /* ============ Status ============ */
   var lastLines = null;
   function setStatus(isErr, msg){
     statusEl.textContent = msg;
@@ -888,23 +767,17 @@
   }
   function updateStatus(){
     if (lastLines === null) return;
-    var lines = lastLines;
-    var info = 'OK · ' + lines + (lines === 1 ? ' línea' : ' líneas');
+    var info = 'OK · ' + lastLines + (lastLines === 1 ? ' línea' : ' líneas');
     if (view.width && view.height){
       info += ' · ' + view.width + '×' + view.height + 'px';
-      if (displayMode === 'actual'){
-        info += ' · 1:1';
-      } else {
-        var pct = Math.round(lastScale * 100);
-        info += ' · ' + pct + '%';
-      }
+      if (displayMode === 'actual') info += ' · 1:1';
+      else info += ' · ' + Math.round(lastScale * 100) + '%';
     } else {
       info += ' · ajustar';
     }
     setStatus(false, info);
   }
 
-  /* ============ Render ============ */
   function limpiar(txt){
     var t = (txt || '').replace(/\s+/g, ' ').trim();
     t = t.replace(/^This page contains the following errors:?\s*/i, '');
@@ -917,44 +790,26 @@
   function render(){
     var code = editor.value.trim();
     if (!code){
-      stage.innerHTML = '';
-      lastLines = null;
-      setStatus(false, 'vacío');
-      return;
+      stage.innerHTML = ''; lastLines = null;
+      setStatus(false, 'vacío'); return;
     }
-
     var doc;
-    try {
-      doc = new DOMParser().parseFromString(code, 'image/svg+xml');
-    } catch(e){
-      setStatus(true, 'Error: ' + e.message);
-      return;
-    }
-
+    try { doc = new DOMParser().parseFromString(code, 'image/svg+xml'); }
+    catch(e){ setStatus(true, 'Error: ' + e.message); return; }
     var perr = doc.querySelector('parsererror');
-    if (perr){
-      setStatus(true, limpiar(perr.textContent));
-      return;
-    }
-
+    if (perr){ setStatus(true, limpiar(perr.textContent)); return; }
     var root = doc.documentElement;
     if (!root || root.nodeName.toLowerCase() !== 'svg'){
-      setStatus(true, 'La etiqueta raíz debe ser <svg>');
-      return;
+      setStatus(true, 'La etiqueta raíz debe ser <svg>'); return;
     }
-
     stage.innerHTML = '';
     stage.appendChild(document.importNode(root, true));
-
     lastLines = code.split('\n').length;
     updateStatus();
   }
 
   var timer = null;
-  function schedule(){
-    clearTimeout(timer);
-    timer = setTimeout(render, 180);
-  }
+  function schedule(){ clearTimeout(timer); timer = setTimeout(render, 180); }
   editor.addEventListener('input', schedule);
 
   editor.addEventListener('keydown', function(e){
@@ -967,45 +822,39 @@
     }
   });
 
-  /* ============ Divider ============ */
   var dragStartY = 0, startH = 0, dragging = false;
-
   function fixedH(){
     var headerH = document.querySelector('.app > header').getBoundingClientRect().height;
     var divH = divider.getBoundingClientRect().height;
     var statusH = statusEl.getBoundingClientRect().height;
     return headerH + divH + statusH;
   }
-
   function clampEditor(){
     var appH = app.getBoundingClientRect().height;
-    var maxH = appH - fixedH() - 40;
+    var avail = appH - fixedH();
+    var minPreview = 60, minEditor = 40;
+    var maxH = Math.max(minEditor, avail - minPreview);
     var currentH = editorWrap.getBoundingClientRect().height;
-    if (currentH > maxH){
-      editorWrap.style.flex = '0 1 ' + Math.max(40, maxH) + 'px';
-    }
+    if (currentH > maxH) editorWrap.style.flex = '0 1 ' + maxH + 'px';
+    else if (currentH < minEditor) editorWrap.style.flex = '0 1 ' + minEditor + 'px';
   }
-
   divider.addEventListener('pointerdown', function(e){
-    dragging = true;
-    dragStartY = e.clientY;
+    dragging = true; dragStartY = e.clientY;
     startH = editorWrap.getBoundingClientRect().height;
     try { divider.setPointerCapture(e.pointerId); } catch(_){}
     document.body.style.userSelect = 'none';
     e.preventDefault();
   });
-
   divider.addEventListener('pointermove', function(e){
     if (!dragging) return;
     var dy = e.clientY - dragStartY;
     var h = startH - dy;
-    var maxH = app.getBoundingClientRect().height - fixedH() - 40;
+    var appH = app.getBoundingClientRect().height;
+    var maxH = Math.max(40, appH - fixedH() - 60);
     h = Math.max(40, Math.min(maxH, h));
     editorWrap.style.flex = '0 1 ' + h + 'px';
-    // Al cambiar el alto disponible, reajustar el viewport
     if (view.width && view.height) applyView();
   });
-
   function finDrag(e){
     if (!dragging) return;
     dragging = false;
@@ -1016,29 +865,29 @@
   divider.addEventListener('pointerup', finDrag);
   divider.addEventListener('pointercancel', finDrag);
 
-  /* ============ Viewport (teclado táctil) ============ */
   function syncViewport(){
     var vv = window.visualViewport;
     var root = document.documentElement;
     if (vv){
       root.style.setProperty('--app-h', vv.height + 'px');
-      root.style.setProperty('--app-y', vv.offsetTop + 'px');
+      root.style.setProperty('--app-y', Math.max(0, vv.offsetTop) + 'px');
     } else {
       root.style.setProperty('--app-h', window.innerHeight + 'px');
       root.style.setProperty('--app-y', '0px');
     }
-    clampEditor();
-    applyView();
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        clampEditor();
+        applyView();
+      });
+    });
   }
-
   if (window.visualViewport){
     window.visualViewport.addEventListener('resize', syncViewport);
     window.visualViewport.addEventListener('scroll', syncViewport);
   }
   window.addEventListener('resize', syncViewport);
   window.addEventListener('orientationchange', function(){ setTimeout(syncViewport, 120); });
-
-  // Recalcular cuando el preview cambia de tamaño por cualquier motivo
   if (typeof ResizeObserver !== 'undefined'){
     try {
       var ro = new ResizeObserver(function(){ applyView(); });
@@ -1046,7 +895,6 @@
     } catch(_){}
   }
 
-  /* ============ Tema ============ */
   function setTheme(t){
     document.documentElement.setAttribute('data-theme', t);
     try { localStorage.setItem('svg-editor-theme', t); } catch(_){}
@@ -1056,23 +904,18 @@
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
 
-  /* ============ Guardar / Importar / Descargar ============ */
   document.getElementById('btnSave').addEventListener('click', function(){
     editor.blur();
     try {
       localStorage.setItem('svg-editor-content', editor.value);
       saveState();
       toast('Proyecto guardado');
-    } catch(e){
-      toast('No se pudo guardar');
-    }
+    } catch(e){ toast('No se pudo guardar'); }
   });
 
   document.getElementById('btnImport').addEventListener('click', function(){
-    editor.blur();
-    fileInput.click();
+    editor.blur(); fileInput.click();
   });
-
   fileInput.addEventListener('change', function(e){
     var file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -1082,29 +925,13 @@
     var reader = new FileReader();
     reader.onload = function(){
       editor.value = String(reader.result || '');
-      render();
-      toast('SVG importado');
+      render(); toast('SVG importado');
     };
     reader.onerror = function(){ toast('Error al leer el archivo'); };
     reader.readAsText(file);
     fileInput.value = '';
   });
 
-  document.getElementById('btnDownload').addEventListener('click', function(){
-    editor.blur();
-    var blob = new Blob([editor.value], {type: 'image/svg+xml;charset=utf-8'});
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = 'dibujo.svg';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
-    toast('Archivo descargado');
-  });
-
-  /* ============ Manual ============ */
   document.getElementById('btnManual').addEventListener('click', function(){
     editor.blur();
     manual.classList.add('open');
@@ -1114,7 +941,6 @@
     manual.classList.remove('open');
   });
 
-  /* ============ Copiar bloques de código ============ */
   function copyText(text){
     if (navigator.clipboard && window.isSecureContext){
       return navigator.clipboard.writeText(text).then(function(){ return true; }, function(){ return false; });
@@ -1124,9 +950,7 @@
   function fallbackCopy(text){
     try {
       var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
+      ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
       document.body.appendChild(ta);
       ta.focus(); ta.select();
       var ok = false;
@@ -1145,9 +969,7 @@
         pre.classList.add('copied');
         setTimeout(function(){ pre.classList.remove('copied'); }, 900);
         toast('Copiado al portapapeles');
-      } else {
-        toast('No se pudo copiar');
-      }
+      } else { toast('No se pudo copiar'); }
     });
   }
   manualBody.addEventListener('click', function(e){
@@ -1155,7 +977,6 @@
     if (pre) handleCopy(pre);
   });
 
-  /* ============ Anti doble-tap ============ */
   var lastTouch = 0;
   editor.addEventListener('touchend', function(e){
     var now = Date.now();
@@ -1163,10 +984,8 @@
     lastTouch = now;
   }, {passive:false});
 
-  /* ============ Modal de viewport ============ */
   function openSettings(){
     editor.blur();
-    // Sincronizar inputs con el estado actual (sin borrar nada)
     inW.value = view.width != null ? view.width : '';
     inH.value = view.height != null ? view.height : '';
     settingsModal.classList.add('open');
@@ -1174,119 +993,725 @@
       if (inW.value) inW.select(); else inW.focus();
     }, 60);
   }
-  function closeSettings(){
-    settingsModal.classList.remove('open');
-    editor.focus();
-  }
+  function closeSettings(){ settingsModal.classList.remove('open'); }
   settingsBtn.addEventListener('click', openSettings);
   document.getElementById('btnSettingsClose').addEventListener('click', closeSettings);
   settingsModal.addEventListener('click', function(e){
     if (e.target === settingsModal) closeSettings();
   });
-  document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape' && settingsModal.classList.contains('open')) closeSettings();
-  });
 
-  /* ============ Inputs (NO borran al escribir) ============ */
   function readInputsAndApply(){
-    var wRaw = inW.value.trim();
-    var hRaw = inH.value.trim();
+    var wRaw = inW.value.trim(), hRaw = inH.value.trim();
     var w = wRaw === '' ? null : parseInt(wRaw, 10);
     var h = hRaw === '' ? null : parseInt(hRaw, 10);
     var wOk = w !== null && !isNaN(w) && w >= 1 && w <= 20000;
     var hOk = h !== null && !isNaN(h) && h >= 1 && h <= 20000;
-
-    if (wOk && hOk){
-      view.width = w;
-      view.height = h;
-    } else {
-      // Si falta uno o ambos, no emulamos: ajustar al área
-      view.width = null;
-      view.height = null;
-    }
-    saveState();
-    applyView();
+    if (wOk && hOk){ view.width = w; view.height = h; }
+    else { view.width = null; view.height = null; }
+    saveState(); applyView();
   }
-
   var inputTimer;
-  function scheduleInputs(){
-    clearTimeout(inputTimer);
-    inputTimer = setTimeout(readInputsAndApply, 350);
-  }
+  function scheduleInputs(){ clearTimeout(inputTimer); inputTimer = setTimeout(readInputsAndApply, 350); }
   inW.addEventListener('input', scheduleInputs);
   inH.addEventListener('input', scheduleInputs);
   inW.addEventListener('blur', function(){ clearTimeout(inputTimer); readInputsAndApply(); });
   inH.addEventListener('blur', function(){ clearTimeout(inputTimer); readInputsAndApply(); });
-  inW.addEventListener('keydown', function(e){
-    if (e.key === 'Enter'){ e.preventDefault(); clearTimeout(inputTimer); readInputsAndApply(); }
+  [inW, inH].forEach(function(inp){
+    inp.addEventListener('keydown', function(e){
+      if (e.key === 'Enter'){ e.preventDefault(); clearTimeout(inputTimer); readInputsAndApply(); }
+    });
   });
-  inH.addEventListener('keydown', function(e){
-    if (e.key === 'Enter'){ e.preventDefault(); clearTimeout(inputTimer); readInputsAndApply(); }
-  });
-
-  /* ============ Presets ============ */
   function setPresetActive(){
-    document.querySelectorAll('.preset').forEach(function(p){
-      var pw = p.dataset.w, ph = p.dataset.h;
-      var isFill = p.dataset.fill === '1';
-      if (isFill){
+    document.querySelectorAll('#settingsModal .preset').forEach(function(p){
+      if (p.dataset.fill === '1'){
         p.classList.toggle('active', !view.width && !view.height);
-      } else if (pw && ph){
+      } else {
         p.classList.toggle('active',
-          Number(view.width) === Number(pw) && Number(view.height) === Number(ph));
+          Number(view.width) === Number(p.dataset.w) &&
+          Number(view.height) === Number(p.dataset.h));
       }
     });
   }
-
-  document.querySelectorAll('.preset').forEach(function(btn){
+  document.querySelectorAll('#settingsModal .preset').forEach(function(btn){
     btn.addEventListener('click', function(){
-      if (btn.dataset.fill === '1'){
-        inW.value = '';
-        inH.value = '';
-      } else {
-        inW.value = btn.dataset.w;
-        inH.value = btn.dataset.h;
-      }
-      clearTimeout(inputTimer);
-      readInputsAndApply();
-      setPresetActive();
+      if (btn.dataset.fill === '1'){ inW.value = ''; inH.value = ''; }
+      else { inW.value = btn.dataset.w; inH.value = btn.dataset.h; }
+      clearTimeout(inputTimer); readInputsAndApply(); setPresetActive();
     });
   });
-
-  /* ============ Modo de visualización ============ */
-  document.querySelectorAll('.mode-btn').forEach(function(btn){
+  document.querySelectorAll('.mode-btn[data-mode]').forEach(function(btn){
     btn.addEventListener('click', function(){
       displayMode = btn.dataset.mode === 'actual' ? 'actual' : 'fit';
-      document.querySelectorAll('.mode-btn').forEach(function(b){
+      document.querySelectorAll('.mode-btn[data-mode]').forEach(function(b){
         b.classList.toggle('active', b === btn);
       });
-      saveState();
-      applyView();
+      saveState(); applyView();
     });
   });
-
   function syncModeButtons(){
-    document.querySelectorAll('.mode-btn').forEach(function(b){
+    document.querySelectorAll('.mode-btn[data-mode]').forEach(function(b){
       b.classList.toggle('active', b.dataset.mode === displayMode);
     });
   }
 
-  /* ============ Init ============ */
-  loadState();
+  /* ============================================================
+     EXPORTACIÓN
+     ============================================================ */
 
+  function getCurrentSVGElement(){
+    var svg = stage.querySelector('svg');
+    if (!svg) return null;
+    if (!svg.getAttribute('xmlns')) svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    return svg;
+  }
+  function getCurrentSVGString(){
+    var svg = getCurrentSVGElement();
+    if (!svg) return null;
+    return new XMLSerializer().serializeToString(svg);
+  }
+  function getExportDefaultSize(){
+    if (view.width && view.height) return { w: view.width, h: view.height };
+    var svg = stage.querySelector('svg');
+    if (svg){
+      if (svg.viewBox && svg.viewBox.baseVal &&
+          svg.viewBox.baseVal.width > 0 && svg.viewBox.baseVal.height > 0){
+        return { w: Math.round(svg.viewBox.baseVal.width),
+                 h: Math.round(svg.viewBox.baseVal.height) };
+      }
+      var w = parseFloat(svg.getAttribute('width'));
+      var h = parseFloat(svg.getAttribute('height'));
+      if (w > 0 && h > 0) return { w: Math.round(w), h: Math.round(h) };
+    }
+    return { w: 300, h: 150 };
+  }
+  function detectAnimation(svgString){
+    return /<animate|<animateTransform|<animateMotion|<set[\s>]|@keyframes/i.test(svgString);
+  }
+
+  function downloadBlob(blob, filename){
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+  }
+
+  // Rasteriza el SVG usando blob URL (más robusto que data URL para SVG grandes)
+  function rasterizeSVG(svgString, w, h){
+    return new Promise(function(resolve, reject){
+      var doc;
+      try { doc = new DOMParser().parseFromString(svgString, 'image/svg+xml'); }
+      catch(e){ return reject(e); }
+      if (doc.querySelector('parsererror')) return reject(new Error('SVG inválido'));
+      var svg = doc.documentElement;
+      svg.setAttribute('width', w);
+      svg.setAttribute('height', h);
+      var xml = new XMLSerializer().serializeToString(svg);
+      var blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function(){
+        try {
+          var canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          resolve(canvas);
+        } catch(err){ URL.revokeObjectURL(url); reject(err); }
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('No se pudo cargar el SVG')); };
+      img.src = url;
+    });
+  }
+
+  // Captura de frames de un SVG animado. Usa img en el DOM (necesario para que la animación corra).
+  async function captureAnimatedFrames(svgString, w, h, durationSec, fps, totalFrames){
+    var doc = new DOMParser().parseFromString(svgString, 'image/svg+xml');
+    if (doc.querySelector('parsererror')) throw new Error('SVG inválido');
+    var svg = doc.documentElement;
+    svg.setAttribute('width', w);
+    svg.setAttribute('height', h);
+    var blob = new Blob([new XMLSerializer().serializeToString(svg)],
+                        { type: 'image/svg+xml;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+
+    var container = document.createElement('div');
+    container.style.cssText =
+      'position:fixed;left:0;top:0;width:' + w + 'px;height:' + h + 'px;' +
+      'opacity:0.01;pointer-events:none;z-index:-1;overflow:hidden;';
+    var img = new Image();
+    container.appendChild(img);
+    document.body.appendChild(container);
+
+    try {
+      await new Promise(function(resolve, reject){
+        img.onload = resolve;
+        img.onerror = function(){ reject(new Error('No se pudo cargar el SVG animado')); };
+        img.src = url;
+      });
+
+      // Dar tiempo a que arranque la animación (SMIL y CSS)
+      await new Promise(function(r){ setTimeout(r, 200); });
+
+      var canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      var ctx = canvas.getContext('2d');
+
+      var frames = [];
+      var frameInterval = 1000 / fps;
+      var startTime = performance.now();
+
+      for (var i = 0; i < totalFrames; i++){
+        var target = startTime + i * frameInterval;
+        var now = performance.now();
+        var wait = target - now;
+        if (wait > 0) await new Promise(function(r){ setTimeout(r, wait); });
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        frames.push(ctx.getImageData(0, 0, w, h));
+        updateProgress(0.1 + (i + 1) / totalFrames * 0.5);
+      }
+      return frames;
+    } finally {
+      document.body.removeChild(container);
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  /* ---------- Cuantización de color (median cut) ---------- */
+  function medianCutPalette(pixels, maxColors){
+    var hist = Object.create(null);
+    for (var i = 0; i < pixels.length; i += 4){
+      if (pixels[i + 3] < 128) continue;
+      var r = pixels[i] >> 3, g = pixels[i + 1] >> 3, b = pixels[i + 2] >> 3;
+      var key = (r << 10) | (g << 5) | b;
+      hist[key] = (hist[key] || 0) + 1;
+    }
+    var colors = [];
+    for (var k in hist){
+      var n = parseInt(k, 10);
+      colors.push([
+        ((n >> 10) & 31) << 3,
+        ((n >> 5) & 31) << 3,
+        (n & 31) << 3,
+        hist[k]
+      ]);
+    }
+    if (colors.length === 0) return [[0, 0, 0]];
+    if (colors.length <= maxColors){
+      return colors.map(function(c){ return [c[0], c[1], c[2]]; });
+    }
+
+    var boxes = [colors];
+    while (boxes.length < maxColors){
+      var bigIdx = -1, bigRange = -1;
+      for (var bi = 0; bi < boxes.length; bi++){
+        if (boxes[bi].length < 2) continue;
+        var rMin = 255, rMax = 0, gMin = 255, gMax = 0, bMin = 255, bMax = 0;
+        for (var j = 0; j < boxes[bi].length; j++){
+          var c = boxes[bi][j];
+          if (c[0] < rMin) rMin = c[0]; if (c[0] > rMax) rMax = c[0];
+          if (c[1] < gMin) gMin = c[1]; if (c[1] > gMax) gMax = c[1];
+          if (c[2] < bMin) bMin = c[2]; if (c[2] > bMax) bMax = c[2];
+        }
+        var range = Math.max(rMax - rMin, gMax - gMin, bMax - bMin);
+        if (range > bigRange){ bigRange = range; bigIdx = bi; }
+      }
+      if (bigIdx < 0 || bigRange <= 0) break;
+
+      var box = boxes[bigIdx];
+      var rMin2 = 255, rMax2 = 0, gMin2 = 255, gMax2 = 0, bMin2 = 255, bMax2 = 0;
+      for (var j2 = 0; j2 < box.length; j2++){
+        var c2 = box[j2];
+        if (c2[0] < rMin2) rMin2 = c2[0]; if (c2[0] > rMax2) rMax2 = c2[0];
+        if (c2[1] < gMin2) gMin2 = c2[1]; if (c2[1] > gMax2) gMax2 = c2[1];
+        if (c2[2] < bMin2) bMin2 = c2[2]; if (c2[2] > bMax2) bMax2 = c2[2];
+      }
+      var ch = 0;
+      if ((gMax2 - gMin2) > (rMax2 - rMin2)) ch = 1;
+      if ((bMax2 - bMin2) > (ch === 0 ? (rMax2 - rMin2) : (gMax2 - gMin2))) ch = 2;
+
+      box.sort(function(a, b){ return a[ch] - b[ch]; });
+      var mid = Math.floor(box.length / 2);
+      boxes[bigIdx] = box.slice(0, mid);
+      boxes.push(box.slice(mid));
+    }
+
+    return boxes.map(function(box){
+      var r = 0, g = 0, b = 0, total = 0;
+      for (var i = 0; i < box.length; i++){
+        r += box[i][0] * box[i][3];
+        g += box[i][1] * box[i][3];
+        b += box[i][2] * box[i][3];
+        total += box[i][3];
+      }
+      return [Math.round(r/total), Math.round(g/total), Math.round(b/total)];
+    });
+  }
+
+  function mapPixelsToPalette(pixels, palette){
+    var cache = Object.create(null);
+    var transparentIdx = palette.length < 256 ? palette.length : -1;
+    var useTransparent = transparentIdx >= 0;
+    var indices = new Uint8Array(pixels.length / 4);
+
+    for (var i = 0, j = 0; i < pixels.length; i += 4, j++){
+      if (pixels[i + 3] < 128){
+        indices[j] = useTransparent ? transparentIdx : 0;
+        continue;
+      }
+      var r5 = pixels[i] >> 3, g5 = pixels[i + 1] >> 3, b5 = pixels[i + 2] >> 3;
+      var key = (r5 << 10) | (g5 << 5) | b5;
+      if (cache[key] !== undefined){ indices[j] = cache[key]; continue; }
+
+      var r = (r5 << 3) | 4, g = (g5 << 3) | 4, b = (b5 << 3) | 4;
+      var best = 0, bestD = Infinity;
+      for (var k = 0; k < palette.length; k++){
+        var dr = r - palette[k][0];
+        var dg = g - palette[k][1];
+        var db = b - palette[k][2];
+        var d = dr*dr + dg*dg + db*db;
+        if (d < bestD){ bestD = d; best = k; }
+      }
+      cache[key] = best;
+      indices[j] = best;
+    }
+    return { indices: indices, transparentIndex: useTransparent ? transparentIdx : -1 };
+  }
+
+  /* ============================================================
+     LZW ENCODER (basado en gif.js — la clave está en el orden)
+     ============================================================
+     Orden correcto (gif.js):
+       1. output(code): empaqueta con codeSize ACTUAL.
+       2. Dentro de output, DESPUÉS de empaquetar: si (nextCode > maxCode) → codeSize++.
+       3. Recién después del output: dict[key] = nextCode++.
+     El check usa nextCode ANTES del incremento. Eso asegura que encoder y
+     decoder cambien de tamaño de código en el mismo bit exacto.
+     ============================================================ */
+  function lzwEncode(indices, minCodeSize){
+    var clearCode = 1 << minCodeSize;
+    var endCode   = clearCode + 1;
+    var codeSize  = minCodeSize + 1;
+    var maxCode   = (1 << codeSize) - 1;
+    var nextCode  = endCode + 1;
+    var dict      = Object.create(null);
+    var cur = 0, bits = 0;
+    var bytesBuf = [];
+    var result   = [];
+    var clearFlag = false;
+
+    function flushBlock(){
+      if (bytesBuf.length > 0){
+        result.push(bytesBuf.length);
+        for (var i = 0; i < bytesBuf.length; i++) result.push(bytesBuf[i]);
+        bytesBuf = [];
+      }
+    }
+    function emitByte(b){
+      bytesBuf.push(b & 0xff);
+      if (bytesBuf.length === 255) flushBlock();
+    }
+    function output(code){
+      cur |= (code << bits);
+      bits += codeSize;
+      while (bits >= 8){
+        emitByte(cur & 0xff);
+        cur >>>= 8;
+        bits -= 8;
+      }
+      if (clearFlag){
+        codeSize = minCodeSize + 1;
+        maxCode  = (1 << codeSize) - 1;
+        clearFlag = false;
+      } else if (nextCode > maxCode && codeSize < 12){
+        codeSize++;
+        maxCode = (1 << codeSize) - 1;
+      }
+    }
+
+    output(clearCode);
+
+    if (indices.length === 0){
+      output(endCode);
+      if (bits > 0) emitByte(cur & 0xff);
+      flushBlock();
+      result.push(0);
+      return result;
+    }
+
+    var ent = indices[0];
+    for (var i = 1; i < indices.length; i++){
+      var c = indices[i];
+      var key = (ent << 8) | c;
+
+      if (dict[key] !== undefined){
+        ent = dict[key];
+        continue;
+      }
+
+      output(ent);
+      ent = c;
+
+      if (nextCode < 4096){
+        dict[key] = nextCode++;
+      } else {
+        dict = Object.create(null);
+        nextCode = endCode + 1;
+        clearFlag = true;
+        output(clearCode);
+      }
+    }
+
+    output(ent);
+    output(endCode);
+
+    if (bits > 0) emitByte(cur & 0xff);
+    flushBlock();
+    result.push(0);
+    return result;
+  }
+
+  /* ---------- Ensamblado del archivo GIF89a ---------- */
+  function encodeGIF(frames, width, height, delayMs, maxColors, isAnimated){
+    var out = [];
+    function byte(b){ out.push(b & 0xff); }
+    function short(s){ byte(s & 0xff); byte((s >> 8) & 0xff); }
+    function str(s){ for (var i = 0; i < s.length; i++) byte(s.charCodeAt(i)); }
+
+    // Header
+    str('GIF89a');
+    short(width);
+    short(height);
+    byte(0x70);  // sin GCT, color resolución 8-bit
+    byte(0x00);  // background color index
+    byte(0x00);  // pixel aspect ratio
+
+    // Netscape loop extension (solo si es animado y hay más de 1 frame)
+    if (isAnimated && frames.length > 1){
+      byte(0x21); byte(0xff); byte(0x0b);
+      str('NETSCAPE2.0');
+      byte(0x03); byte(0x01);
+      short(0);  // loop infinito
+      byte(0x00);
+    }
+
+    for (var f = 0; f < frames.length; f++){
+      var pixels = frames[f].data;
+
+      // ¿Hay transparencia en este frame?
+      var hasTransparency = false;
+      for (var i = 3; i < pixels.length; i += 4){
+        if (pixels[i] < 128){ hasTransparency = true; break; }
+      }
+
+      // Paleta: dejar 1 slot libre para transparencia si hace falta
+      var effectiveMax = hasTransparency ? Math.min(maxColors, 255)
+                                         : Math.min(maxColors, 256);
+      var palette = medianCutPalette(pixels, effectiveMax);
+      if (palette.length === 0) palette = [[0, 0, 0]];
+
+      var map = mapPixelsToPalette(pixels, palette);
+      var indices = map.indices;
+      var transparentIdx = map.transparentIndex;
+
+      // Colores totales (incluye transparente si lo hay)
+      var totalColors = palette.length + (hasTransparency ? 1 : 0);
+      var sizeBits = Math.max(1, Math.ceil(Math.log2(totalColors)));
+      sizeBits = Math.min(8, sizeBits);
+      var tableSize = 1 << sizeBits;
+      var minCodeSize = Math.max(2, sizeBits);
+
+      // Graphic Control Extension
+      byte(0x21); byte(0xf9); byte(0x04);
+      var disposal = isAnimated ? 1 : 0;   // 1 = no disponer (leave in place)
+      var packed = (disposal << 2) | (hasTransparency ? 1 : 0);
+      byte(packed);
+      short(Math.max(1, Math.round(delayMs / 10)));
+      byte(hasTransparency ? transparentIdx : 0);
+      byte(0x00);
+
+      // Image Descriptor
+      byte(0x2c);
+      short(0); short(0);
+      short(width); short(height);
+      byte(0x80 | (sizeBits - 1));
+
+      // Local Color Table
+      for (var ci = 0; ci < tableSize; ci++){
+        if (ci < palette.length){
+          byte(palette[ci][0]);
+          byte(palette[ci][1]);
+          byte(palette[ci][2]);
+        } else {
+          byte(0); byte(0); byte(0);
+        }
+      }
+
+      // LZW data
+      byte(minCodeSize);
+      var lzw = lzwEncode(indices, minCodeSize);
+      for (var li = 0; li < lzw.length; li++) byte(lzw[li]);
+    }
+
+    // Trailer
+    byte(0x3b);
+    return new Uint8Array(out);
+  }
+
+  /* ---------- Validación del GIF generado ---------- */
+  function validateGIF(bytes){
+    if (!bytes || bytes.length < 20) throw new Error('GIF vacío o demasiado pequeño');
+    if (bytes[0] !== 0x47 || bytes[1] !== 0x49 || bytes[2] !== 0x46)
+      throw new Error('Firma GIF inválida');
+    if (bytes[bytes.length - 1] !== 0x3b)
+      throw new Error('GIF sin trailer');
+    return true;
+  }
+
+  /* ---------- UI de progreso ---------- */
+  function showProgress(){
+    exportProgress.style.display = 'block';
+    exportProgressFill.style.width = '0%';
+  }
+  function updateProgress(p){
+    exportProgressFill.style.width = Math.round(p * 100) + '%';
+  }
+  function hideProgress(){
+    setTimeout(function(){
+      exportProgress.style.display = 'none';
+      exportProgressFill.style.width = '0%';
+    }, 400);
+  }
+  function setExportStatus(msg, isErr){
+    exportStatus.textContent = msg;
+    exportStatus.style.color = isErr ? 'var(--err-text)' : '';
+  }
+
+  /* ---------- Flujo de exportación ---------- */
+  async function doExport(){
+    if (currentExporting) return;
+
+    var svgString = getCurrentSVGString();
+    if (!svgString){ toast('Nada que exportar'); return; }
+
+    if (currentFormat === 'svg'){
+      downloadBlob(new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' }), 'dibujo.svg');
+      toast('SVG descargado');
+      return;
+    }
+
+    var def = getExportDefaultSize();
+    var w = parseInt(expW.value, 10);
+    var h = parseInt(expH.value, 10);
+    if (!w || w < 1) w = def.w;
+    if (!h || h < 1) h = def.h;
+    var MAX = 4000;
+    if (w > MAX) w = MAX;
+    if (h > MAX) h = MAX;
+
+    currentExporting = true;
+    btnExportDo.disabled = true;
+    btnExportDo.textContent = 'Exportando…';
+    setExportStatus('');
+    showProgress();
+
+    try {
+      if (currentFormat === 'png' || currentFormat === 'webp'){
+        updateProgress(0.2);
+        var canvas = await rasterizeSVG(svgString, w, h);
+        updateProgress(0.7);
+
+        var quality = currentFormat === 'webp' ? (parseInt(webpQuality.value, 10) / 100) : undefined;
+        var mime = currentFormat === 'png' ? 'image/png' : 'image/webp';
+
+        var blob = await new Promise(function(resolve){
+          canvas.toBlob(function(b){ resolve(b); }, mime, quality);
+        });
+
+        if (!blob && currentFormat === 'webp'){
+          var pblob = await new Promise(function(resolve){
+            canvas.toBlob(function(b){ resolve(b); }, 'image/png');
+          });
+          if (pblob){
+            downloadBlob(pblob, 'dibujo.png');
+            setExportStatus('WebP no soportado, se descargó PNG.');
+          } else {
+            throw new Error('Formato no soportado');
+          }
+        } else if (blob){
+          downloadBlob(blob, 'dibujo.' + currentFormat);
+          setExportStatus('Listo · ' + w + '×' + h + 'px · ' + Math.round(blob.size/1024) + ' KB');
+          toast('Exportado');
+        } else {
+          throw new Error('No se pudo generar el archivo');
+        }
+        updateProgress(1);
+      }
+      else if (currentFormat === 'gif'){
+        var isAnimated = detectAnimation(svgString);
+        var colors = parseInt(gifColors.value, 10);
+        var durationSec = parseInt(gifDuration.value, 10);
+        var fps = gifFps;
+
+        // Caps de seguridad
+        var MAX_GIF_DIM = 2000;
+        if (w > MAX_GIF_DIM){ w = MAX_GIF_DIM; }
+        if (h > MAX_GIF_DIM){ h = MAX_GIF_DIM; }
+        var MAX_FRAMES = 100;
+        var totalFrames = isAnimated
+          ? Math.max(1, Math.min(MAX_FRAMES, Math.ceil(durationSec * fps)))
+          : 1;
+
+        if (isAnimated && Math.ceil(durationSec * fps) > MAX_FRAMES){
+          setExportStatus('AVISO: se limita a ' + MAX_FRAMES + ' cuadros (pediste ' +
+            Math.ceil(durationSec * fps) + ').');
+        }
+
+        var frames;
+        if (isAnimated){
+          setExportStatus('Capturando ' + totalFrames + ' cuadro(s) a ' + fps + ' fps…');
+          // yield para que el navegador pinte el estado antes de la captura
+          await new Promise(function(r){ setTimeout(r, 30); });
+          frames = await captureAnimatedFrames(svgString, w, h, durationSec, fps, totalFrames);
+        } else {
+          updateProgress(0.3);
+          var c = await rasterizeSVG(svgString, w, h);
+          var ctx = c.getContext('2d');
+          frames = [ctx.getImageData(0, 0, w, h)];
+          updateProgress(0.5);
+        }
+
+        setExportStatus('Codificando ' + frames.length + ' cuadro(s)…');
+        var delayMs = frames.length > 1 ? Math.max(20, Math.round(1000 / fps)) : 100;
+
+        // Yield antes de la parte bloqueante
+        await new Promise(function(r){ setTimeout(r, 30); });
+        updateProgress(0.7);
+
+        var gifBytes;
+        try {
+          gifBytes = encodeGIF(frames, w, h, delayMs, colors, isAnimated);
+        } catch(encErr){
+          throw new Error('Error codificando GIF: ' + encErr.message);
+        }
+        updateProgress(0.9);
+
+        validateGIF(gifBytes);
+
+        var gifBlob = new Blob([gifBytes], { type: 'image/gif' });
+        downloadBlob(gifBlob, 'dibujo.gif');
+
+        setExportStatus('Listo · ' + w + '×' + h + 'px · ' + frames.length +
+          ' cuadro(s) · ' + Math.round(gifBlob.size/1024) + ' KB' +
+          (isAnimated ? '' : ' (estático)'));
+        toast('GIF exportado');
+        updateProgress(1);
+      }
+    } catch(err){
+      console.error(err);
+      setExportStatus('Error: ' + (err && err.message ? err.message : 'desconocido'), true);
+      toast('No se pudo exportar');
+    } finally {
+      currentExporting = false;
+      btnExportDo.disabled = false;
+      btnExportDo.textContent = 'Exportar';
+      hideProgress();
+    }
+  }
+
+  /* ---------- Modal de exportación ---------- */
+  function openExport(){
+    editor.blur();
+    var def = getExportDefaultSize();
+    expW.value = def.w;
+    expH.value = def.h;
+    setExportStatus('');
+    exportProgress.style.display = 'none';
+    exportProgressFill.style.width = '0%';
+    exportModal.classList.add('open');
+    selectFormat('svg');
+  }
+  function closeExport(){ exportModal.classList.remove('open'); }
+
+  function selectFormat(fmt){
+    currentFormat = fmt;
+    document.querySelectorAll('.format-btn').forEach(function(b){
+      b.classList.toggle('active', b.dataset.format === fmt);
+    });
+    document.querySelectorAll('.format-options').forEach(function(o){
+      o.classList.toggle('visible', o.dataset.format === fmt);
+    });
+    document.getElementById('exportSizeSection').style.display =
+      fmt === 'svg' ? 'none' : 'block';
+    setExportStatus('');
+  }
+
+  document.querySelectorAll('.format-btn').forEach(function(b){
+    b.addEventListener('click', function(){ selectFormat(b.dataset.format); });
+  });
+  webpQuality.addEventListener('input', function(){
+    webpQualityVal.textContent = webpQuality.value + '%';
+  });
+  gifColors.addEventListener('input', function(){
+    gifColorsVal.textContent = gifColors.value;
+  });
+  gifDuration.addEventListener('input', function(){
+    gifDurationVal.textContent = gifDuration.value + 's';
+  });
+  document.querySelectorAll('#gifFpsGroup .mode-btn').forEach(function(b){
+    b.addEventListener('click', function(){
+      gifFps = parseInt(b.dataset.fps, 10);
+      document.querySelectorAll('#gifFpsGroup .mode-btn').forEach(function(x){
+        x.classList.toggle('active', x === b);
+      });
+    });
+  });
+  document.querySelectorAll('.scale-presets button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var scale = parseFloat(btn.dataset.scale);
+      var def = getExportDefaultSize();
+      expW.value = Math.max(1, Math.round(def.w * scale));
+      expH.value = Math.max(1, Math.round(def.h * scale));
+      document.querySelectorAll('.scale-presets button').forEach(function(b){
+        b.classList.remove('active');
+      });
+      btn.classList.add('active');
+    });
+  });
+
+  exportBtn.addEventListener('click', openExport);
+  document.getElementById('btnExportClose').addEventListener('click', closeExport);
+  exportModal.addEventListener('click', function(e){
+    if (e.target === exportModal) closeExport();
+  });
+  btnExportDo.addEventListener('click', doExport);
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape'){
+      if (settingsModal.classList.contains('open')) closeSettings();
+      if (exportModal.classList.contains('open')) closeExport();
+    }
+  });
+
+  /* ---------- Init ---------- */
+  loadState();
   var saved = null;
   try { saved = localStorage.getItem('svg-editor-content'); } catch(_){}
   editor.value = saved != null ? saved : EJEMPLO;
-
   inW.value = view.width != null ? view.width : '';
   inH.value = view.height != null ? view.height : '';
   setPresetActive();
   syncModeButtons();
 
-  syncViewport();     // fija --app-h y llama a applyView
+  syncViewport();
   render();
   applyView();
-
   setTimeout(function(){ syncViewport(); }, 60);
   setTimeout(function(){ syncViewport(); }, 300);
 
