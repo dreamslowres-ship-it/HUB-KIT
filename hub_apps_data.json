@@ -11,7 +11,7 @@
       "folder": "Hub/01App",
       "entry": "index.html",
       "icon": "assets/Pt.webp",
-      "category": "Productividad",
+      "category": "KiD",
       "version": "1.0",
       "badge": "LOCAL",
       "storagePrefix": "apphub_01app_",
@@ -78,7 +78,21 @@
       "storageKeys": [],
       "indexedDBs": [],
       "cachePrefix": "04app_"
+    },
+    {
+      "id": "05App",
+      "name": "Svg code by box",
+      "description": "Codea svg crudo con previsualización en tiempo real",
+      "folder": "Hub/05App",
+      "entry": "index.html",
+      "icon": "assets/Sv.webp",
+      "category": "productividad",
+      "version": "1.0",
+      "badge": "Box",
+      "storagePrefix": "apphub_04app_",
+      "storageKeys": [],
+      "indexedDBs": [],
+      "cachePrefix": "04app_"
     }
-    
   ]
 }
