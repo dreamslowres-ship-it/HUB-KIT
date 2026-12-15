@@ -1,0 +1,145 @@
+<h2>1. Qué es SVG</h2>
+<p>SVG (<em>Scalable Vector Graphics</em>) es un formato de imagen vectorial escrito en XML. No guarda píxeles: guarda instrucciones geométricas como «dibujá un rectángulo en (20,20) de 160×80». Se amplía sin perder nitidez y se edita con cualquier editor de texto.</p>
+
+<h2>2. Estructura mínima</h2>
+<pre><code>&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"&gt;
+  &lt;rect x="10" y="10" width="180" height="100"
+        fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/&gt;
+&lt;/svg&gt;</code></pre>
+
+<h2>3. viewBox</h2>
+<p><code>viewBox="minX minY ancho alto"</code>. Define el sistema de coordenadas interno. El eje <strong>Y</strong> crece hacia abajo.</p>
+
+<h2>4. Formas básicas</h2>
+<pre><code>&lt;rect x="10" y="10" width="120" height="60" rx="6"/&gt;
+&lt;circle cx="50" cy="50" r="30" fill="tomato"/&gt;
+&lt;ellipse cx="80" cy="50" rx="60" ry="30" fill="teal"/&gt;
+&lt;line x1="10" y1="10" x2="90" y2="60" stroke="#111"/&gt;
+&lt;polyline points="10,50 30,20 50,50" fill="none" stroke="#111"/&gt;
+&lt;polygon points="50,10 90,90 10,90" fill="#fde68a"/&gt;</code></pre>
+
+<h2>5. Estilos</h2>
+<ul>
+  <li><code>fill</code>, <code>stroke</code>, <code>stroke-width</code>, <code>opacity</code>, <code>stroke-dasharray</code>.</li>
+  <li>Se pueden poner como atributos o en <code>style="..."</code>.</li>
+</ul>
+
+<h2>6. Texto</h2>
+<pre><code>&lt;text x="100" y="55" text-anchor="middle"
+      font-family="sans-serif" font-size="16"&gt;Hola&lt;/text&gt;</code></pre>
+<p>SVG no hace salto de línea automático. Para varias líneas usá varios <code>&lt;text&gt;</code> o <code>&lt;tspan&gt;</code>.</p>
+
+<h2>7. Grupos y transformaciones</h2>
+<pre><code>&lt;g transform="translate(20,20) rotate(15)" opacity="0.8"&gt;
+  &lt;rect width="60" height="30"/&gt;
+&lt;/g&gt;</code></pre>
+<p>Se aplican en orden, de izquierda a derecha.</p>
+
+<h2>8. defs, gradientes, marcadores, use</h2>
+<pre><code>&lt;defs&gt;
+  &lt;linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"&gt;
+    &lt;stop offset="0" stop-color="#60a5fa"/&gt;
+    &lt;stop offset="1" stop-color="#1d4ed8"/&gt;
+  &lt;/linearGradient&gt;
+&lt;/defs&gt;
+&lt;rect width="100" height="60" fill="url(#g1)"/&gt;</code></pre>
+<p>Flechas con <code>&lt;marker&gt;</code>. Reutilizar con <code>&lt;use href="#id"/&gt;</code>.</p>
+
+<h2>9. El elemento path</h2>
+<ul>
+  <li><code>M x y</code> — mover.</li>
+  <li><code>L x y</code> / <code>H x</code> / <code>V y</code> — línea recta.</li>
+  <li><code>C</code> — curva cúbica. <code>S</code> — cúbica suave.</li>
+  <li><code>Q</code> / <code>T</code> — cuadrática.</li>
+  <li><code>A</code> — arco. <code>Z</code> — cerrar.</li>
+</ul>
+
+<h2>10. Ejemplo: diagrama de cajas</h2>
+<pre><code>&lt;svg viewBox="0 0 300 140" xmlns="http://www.w3.org/2000/svg"&gt;
+  &lt;defs&gt;
+    &lt;marker id="f" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="6" markerHeight="6" orient="auto-start-reverse"&gt;
+      &lt;path d="M0 0 L10 5 L0 10 z" fill="#4f46e5"/&gt;
+    &lt;/marker&gt;
+  &lt;/defs&gt;
+  &lt;rect x="15" y="35" width="100" height="50" rx="6"
+        fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/&gt;
+  &lt;text x="65" y="65" text-anchor="middle" font-family="sans-serif"
+        font-size="15" fill="#312e81"&gt;Inicio&lt;/text&gt;
+  &lt;line x1="115" y1="60" x2="175" y2="60" stroke="#4f46e5"
+        stroke-width="2" marker-end="url(#f)"/&gt;
+  &lt;rect x="185" y="35" width="100" height="50" rx="6"
+        fill="#ecfdf5" stroke="#059669" stroke-width="2"/&gt;
+  &lt;text x="235" y="65" text-anchor="middle" font-family="sans-serif"
+        font-size="15" fill="#065f46"&gt;Fin&lt;/text&gt;
+&lt;/svg&gt;</code></pre>
+
+<h2>11. Errores comunes</h2>
+<ul>
+  <li><strong>No se dibuja nada</strong>: etiqueta sin cerrar. SVG exige XML válido.</li>
+  <li><strong>Caracteres especiales</strong>: <code>&lt;</code> <code>&gt;</code> <code>&amp;</code> deben ir como <code>&amp;lt;</code> <code>&amp;gt;</code> <code>&amp;amp;</code>.</li>
+  <li><strong>Referencias rotas</strong>: <code>url(#id)</code> sin <code>id</code> existente.</li>
+  <li><strong>Al exportar</strong>: olvidarse el <code>xmlns</code>.</li>
+</ul>
+
+<h2>12. Viewport emulado</h2>
+<p>El botón de esquinas abre el panel de viewport. Ahí definís el <strong>ancho × alto en píxeles</strong> del lienzo. Con «Ajustar» se escala para caber en pantalla; con «1:1» se muestra a tamaño real con scroll táctil.</p>
+<ul>
+  <li>Presets: 4×4, 16×16, Móvil, iPhone, Tablet, HD, 4K.</li>
+  <li>Dejá los campos vacíos (o tocá «Ajustar») para que el lienzo coincida con el área de vista.</li>
+  <li>Los ajustes se guardan solos.</li>
+</ul>
+
+<h2>13. Exportar</h2>
+<p>El botón de flecha hacia abajo abre el panel de exportación. Cuatro formatos:</p>
+<ul>
+  <li><strong>SVG</strong> — vectorial, sin pérdida, escalable. Ideal para logos, íconos, diagramas, impresión.</li>
+  <li><strong>PNG</strong> — rasterizado con transparencia, sin pérdida. Capturas nítidas.</li>
+  <li><strong>WebP</strong> — rasterizado con compresión ajustable. Mejor que PNG en archivos con muchos colores. Calidad 80-90 es buen balance.</li>
+  <li><strong>GIF</strong> — rasterizado con paleta limitada. Único de los cuatro que soporta <strong>animación</strong>.</li>
+</ul>
+
+<h3>Ajustes comunes (PNG, WebP, GIF)</h3>
+<ul>
+  <li><strong>Ancho × alto</strong>: tamaño exacto en píxeles. Se prellena con el viewport emulado o el <code>viewBox</code> del SVG.</li>
+  <li><strong>Presets de escala</strong>: 0.5x, 1x, 2x, 3x, 4x. Multiplican el tamaño base.</li>
+</ul>
+
+<h3>WebP</h3>
+<ul>
+  <li><strong>Calidad</strong>: 1-100. 80-90 es buen balance; 100 es casi sin pérdida.</li>
+  <li>La transparencia se preserva si el navegador soporta WebP con alpha (Chrome, Firefox, Safari 14+). Si no, cae automáticamente a PNG.</li>
+</ul>
+
+<h3>GIF — detalles</h3>
+<ul>
+  <li><strong>Colores</strong>: 2-256. Menos colores = archivo más chico pero más pixelado. 128-256 es buena calidad.</li>
+  <li><strong>Duración</strong>: solo aplica a SVG animados. Cuántos segundos capturar.</li>
+  <li><strong>FPS</strong>: cuadros por segundo (5, 10, 15, 20). Duración × FPS = cantidad de cuadros. Más cuadros = más fluido pero más pesado y más lento de exportar.</li>
+  <li><strong>Límites técnicos</strong>: máximo 100 cuadros y 2000 px por lado, para evitar bloqueos del navegador. Si te pasás, se ajusta automáticamente.</li>
+  <li><strong>Animación</strong>: se captura en tiempo real el SVG renderizado en un <code>&lt;img&gt;</code>. Funciona con SMIL (<code>&lt;animate&gt;</code>) y CSS <code>@keyframes</code>. La captura es aproximada: la duración real puede diferir unos ms del valor pedido.</li>
+  <li><strong>SVG estático</strong>: si no detecta animación, exporta un solo cuadro (GIF de 1 frame).</li>
+  <li><strong>Encoder</strong>: LZW propio con paleta por median-cut por cuadro. Usa LCT por frame (no GCT unificado). Para animaciones con colores estables, configurá ≤ 256 colores.</li>
+</ul>
+
+<h3>Consejos</h3>
+<ul>
+  <li>Logos e íconos → <strong>SVG</strong>.</li>
+  <li>Capturas con transparencia → <strong>PNG</strong>.</li>
+  <li>Fotos y gradientes → <strong>WebP</strong> calidad 85-90.</li>
+  <li>Animaciones simples → <strong>GIF</strong> con 128 colores y 10 FPS.</li>
+  <li>Animaciones con muchas curvas o degradados → mejor <strong>APNG</strong> o <strong>WebP animado</strong> (no soportado acá por ahora).</li>
+</ul>
+
+<h2>14. Cómo usar esta app</h2>
+<ul>
+  <li><strong>Arriba</strong>: vista previa en vivo. <strong>Abajo</strong>: el editor. Los cambios se aplican solos.</li>
+  <li><strong>Barra gris del medio</strong>: arrastrala para redimensionar. Cuando abrís el teclado táctil, el preview se mantiene visible.</li>
+  <li><strong>Tocá cualquier bloque de código oscuro</strong> del manual para copiarlo al portapapeles.</li>
+  <li><strong>Tab</strong>: inserta dos espacios.</li>
+  <li><strong>Importar</strong>: carga un <code>.svg</code> desde tu dispositivo.</li>
+  <li><strong>Guardar</strong>: guarda el proyecto y los ajustes de viewport en el navegador.</li>
+  <li><strong>Exportar</strong>: abre el panel de exportación.</li>
+  <li><strong>Tema</strong>: alterna día / noche.</li>
+  <li>Errores de sintaxis se muestran en la barra inferior; la vista conserva el último dibujo válido.</li>
+</ul>
