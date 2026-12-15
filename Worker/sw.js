@@ -8,10 +8,9 @@ const VALID_CACHES = new Set([HUB_SHELL_CACHE, CATALOG_CACHE, APPS_CACHE]);
 const SHELL_FILES = [
   './',
   './index.html',
+  './hub.js',
   './Worker/manifest.webmanifest',
-  './Worker/pwa-icon-192.webp',
-  './assets/icono1.webp',
-  './assets/icono2.webp'
+  './Worker/pwa-icon-192.webp'
 ];
 
 function getScopeInfo() {
@@ -60,7 +59,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-/* ---------- Mensajes desde Box20 (index.html) ---------- */
+/* ---------- Mensajes desde Box20 (hub.js) ---------- */
 self.addEventListener('message', (event) => {
   const data = event.data || {};
   const port = event.ports && event.ports[0];
@@ -70,9 +69,25 @@ self.addEventListener('message', (event) => {
     return;
   }
 
+  if (data.type === 'CLEAR_HUB_ONLY') {
+    event.waitUntil(
+      Promise.all([
+        caches.delete(HUB_SHELL_CACHE),
+        caches.delete(CATALOG_CACHE)
+      ]).then(() => {
+        if (port) port.postMessage({ ok: true });
+      })
+    );
+    return;
+  }
+
   if (data.type === 'CLEAR_CACHES') {
     event.waitUntil(
-      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+      caches.keys()
+        .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+        .then(() => {
+          if (port) port.postMessage({ ok: true });
+        })
     );
     return;
   }
@@ -108,6 +123,32 @@ self.addEventListener('message', (event) => {
           })
         );
         if (port) port.postMessage({ ok: true, folder });
+      })()
+    );
+    return;
+  }
+
+  if (data.type === 'PURGE_ORPHAN_APPS') {
+    event.waitUntil(
+      (async () => {
+        const list = Array.isArray(data.activeFolders) ? data.activeFolders : [];
+        const { href } = getScopeInfo();
+        const prefixes = list
+          .map((f) => String(f || '').replace(/^\/+|\/+$/g, ''))
+          .filter(Boolean)
+          .map((f) => new URL(f + '/', href).href.toLowerCase());
+        const hubRoot = new URL('Hub/', href).href.toLowerCase();
+        const cache = await caches.open(APPS_CACHE);
+        const reqs = await cache.keys();
+        await Promise.all(
+          reqs.map((req) => {
+            const u = req.url.toLowerCase();
+            if (!u.startsWith(hubRoot)) return null;
+            const keep = prefixes.some((p) => u.startsWith(p));
+            return keep ? null : cache.delete(req);
+          })
+        );
+        if (port) port.postMessage({ ok: true });
       })()
     );
     return;
@@ -165,9 +206,7 @@ async function cacheFirstApp(request) {
   if (cached) return cached;
 
   try {
-    // Revalida contra el servidor si no está en caché del SW (evita leer archivos viejos de la caché HTTP de 10 min)
     const res = await fetch(request, { cache: 'no-cache' });
-    // Solo cachear respuestas completas (evita errores con 206 Partial Content en .wav/.mp3)
     if (res && res.status === 200 && res.type === 'basic') {
       await cache.put(request, res.clone());
     }
@@ -220,20 +259,17 @@ self.addEventListener('fetch', (event) => {
   const rel = getRelPath(url, path);
   if (rel === null) return;
 
-  // 1) Archivo centinela y catálogo
   if (rel === 'hub_version.json' || rel === 'hub_apps_data.json') {
     const cleanUrl = new URL('./' + rel, href).href;
     event.respondWith(networkFirstCatalog(req, cleanUrl));
     return;
   }
 
-  // 2) Sub-apps dentro de Hub/ -> Cache-First bajo demanda
   if (/^hub\//i.test(rel)) {
     event.respondWith(cacheFirstApp(req));
     return;
   }
 
-  // 3) Shell de Box20 (index.html, Worker/, assets/)
   const isNav = req.mode === 'navigate' || rel === '' || rel === 'index.html';
   event.respondWith(cacheFirstShell(req, isNav));
 });
