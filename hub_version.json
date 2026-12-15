@@ -1,7 +1,7 @@
 {
-  "version": "1.1.0",
-  "build": 2,
-  "catalogBuild": 2,
+  "version": "1.2.0",
+  "build": 3,
+  "catalogBuild": 3,
   "cacheName": "box20-shell-v1",
-  "notes": "Box20: modo offline, visor multi-pestanas y refresco inteligente"
+  "notes": "Box20: hibernacion de pestanas, visualViewport para teclado y cache inteligente"
 }

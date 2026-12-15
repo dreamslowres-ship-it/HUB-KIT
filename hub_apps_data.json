@@ -48,8 +48,8 @@
       "storageKeys": [],
       "indexedDBs": [],
       "cachePrefix": "qr_"
-     },
-     {
+    },
+    {
       "id": "03App",
       "name": "Box-Calculadora",
       "description": "Calculadora y libreta",
@@ -87,12 +87,18 @@
       "entry": "index.html",
       "icon": "assets/Sv.webp",
       "category": "Productividad",
-      "version": "1.5",
+      "version": "1.6",
       "badge": "Box",
-      "storagePrefix": "apphub_04app_",
-      "storageKeys": [],
+      "storagePrefix": "apphub_05app_",
+      "storageKeys": [
+        "svg-editor-content",
+        "svg-editor-view",
+        "svg-editor-theme",
+        "svg-editor-colors",
+        "svg-editor-hash-picker"
+      ],
       "indexedDBs": [],
-      "cachePrefix": "04app_"
+      "cachePrefix": "05app_"
     }
   ]
 }
