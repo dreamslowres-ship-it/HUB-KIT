@@ -78,21 +78,6 @@
       "storageKeys": [],
       "indexedDBs": [],
       "cachePrefix": "04app_"
-    },
-    {
-      "id": "05App",
-      "name": "SVG Editor By Box",
-      "description": "Codea svg crudo con previsualización en tiempo real",
-      "folder": "Hub/05App",
-      "entry": "index.html",
-      "icon": "assets/Sv.webp",
-      "category": "Productividad",
-      "version": "1.5",
-      "badge": "Box",
-      "storagePrefix": "apphub_04app_",
-      "storageKeys": [],
-      "indexedDBs": [],
-      "cachePrefix": "04app_"
     }
   ]
 }
