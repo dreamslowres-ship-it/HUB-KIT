@@ -93,8 +93,7 @@
       "storageKeys": [],
       "indexedDBs": [],
       "cachePrefix": "06app_"
-      
-    }
+    },
     {
       "id": "05App",
       "name": "SVG Editor By Box",
