@@ -80,6 +80,22 @@
       "cachePrefix": "04app_"
     },
     {
+      "id": "06App",
+      "name": "TileEditor",
+      "description": "editor de tiles pixel art",
+      "folder": "Hub/06App",
+      "entry": "index.html",
+      "icon": "assets/Tile.webp",
+      "category": "Productividad",
+      "version": "1.0",
+      "badge": "Box",
+      "storagePrefix": "apphub_06app_",
+      "storageKeys": [],
+      "indexedDBs": [],
+      "cachePrefix": "06app_"
+      
+    }
+    {
       "id": "05App",
       "name": "SVG Editor By Box",
       "description": "Codea svg crudo con previsualización en tiempo real",
@@ -99,23 +115,6 @@
       ],
       "indexedDBs": [],
       "cachePrefix": "05app_"
-    },
-    {
-      "id": "06App",
-      "name": "TileEditor",
-      "description": "editor de tiles pixel art",
-      "folder": "Hub/06App",
-      "entry": "index.html",
-      "icon": "assets/Tile.webp",
-      "category": "Productividad",
-      "version": "1.0",
-      "badge": "Box",
-      "storagePrefix": "apphub_06app_",
-      "storageKeys": [],
-      "indexedDBs": [],
-      "cachePrefix": "06app_"
-      
     }
-    
   ]
 }
